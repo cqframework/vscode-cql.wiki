@@ -1,5 +1,3 @@
-# User Guide
-
 The CQFramework Clinical Quality Language VSCode Extension adds syntax highlighting, semantic (error) highlighting, and local execution for HL7 [Clinical Quality Language (CQL)](http://cql.hl7.org) to [Visual Studio Code](https://code.visualstudio.com/)
 
 ## Installing Visual Studio Code
