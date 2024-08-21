@@ -311,3 +311,7 @@ Has History of Appropriate Colorectal Cancer Screening=false
 
 > NOTE: The plugin reads what is on disk, so make sure to save any changes in the editor before running your tests
 
+## Connection Management with Remote Connection Configuration
+The extension supports the configuration of connections to remote FHIR servers to be used as an alternative to the local tests directory for CQL Execution.
+
+![Connection Manager](images/connection-manager-welcome.png)
