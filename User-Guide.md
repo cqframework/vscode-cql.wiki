@@ -351,7 +351,7 @@ Once ready to use a remote server, use the connection button from the primary si
 
 ### Notes and Considerations
 - Connection Management does not currently support authentication
-- Connection Management only allows a single connection
+- Connection Management only allows connecting to a single connection at a time
 - Connection Management does not allow configuration of the local directory connection
 - The remote repository configuration does not currently take paging into consideration. An appropriate page size should be set on the FHIR server before execution
 - Patient contexts should be appropriately defined within the remote clinical data repository before execution
