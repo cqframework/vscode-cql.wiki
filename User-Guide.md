@@ -331,7 +331,7 @@ To access connection management configuration click the database icon `Connectio
 
 ![Connection Manager Initial View](images/connection-manager-initial-view.png)
 
-### Adding a Remote Connections
+### Adding a Remote Connection
 
 When the add connection button is hit a new configuration panel will open that will allow the creation of a new Connection with fields for defining the name of the connection, the endpoint used for the remote FHIR server, and any FHIR patient contexts defined with comma separated values. The connection can first be tested by using the Test Connection button and getting back a response of `Connection successful! Server is running FHIR version <>` to ensure the remote configuration is appropriately defined. Any patient contexts added will need to exist within the data source repository.
 
@@ -343,7 +343,7 @@ Once a new connection is added, the connection will appear in the list of connec
 ![Connection Manager New Connection Added](images/connection-manager-new-connection-added.png)
 
 ### Execution with a Remote Connection
-Once ready to use a remote server, use the connection button from the primary sidebar view. Assuming the FHIR server has the appropriate patient context and associated clinical data and once CQL execution occurs within the editor of a CQL file, results will be provided.
+Once ready to use a remote server, use the connection button from the primary sidebar view. Assuming the FHIR server has the appropriate patient context and associated clinical data and once CQL execution occurs within the editor of a CQL file, results will be provided. The tests that will be run are the tests that are defined within the patient context of the remote connection.
 
 ![Connection Manager Remote Execution](images/connection-manager-remote-execution.png)
 
