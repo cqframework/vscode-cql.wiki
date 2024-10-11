@@ -14,6 +14,12 @@ The extension will be activated once you open any file with the `.cql` extension
 
 In addition, this extension requires Java to be installed. It'll prompt you to install Java if required.
 
+### Validating the Installation
+
+Download and unzip [vscodeTest.zip](images/vscodeTest.zip) to a local drive. In VSCode, use 'Open Folder', open the /vscodeTest directory. This should also open a panel on the left hand side called 'Explorer'. Select the /input/cql/HelloWorld.cql file, which should display on the right hand side. Select the CQL file on right, right mouse click, 'Execute CQL' option. This should cause a new HelloWorld.txt file to be generated, which should contain "HelloWorld=Your CQL extension works if you see this text in the output HelloWorld.TXT file". If you see that output being generated your CQL extension has been installed correctly and is up and working.
+
+If not: please ensure you have the latest version of VSCode and Java. Please check your PATH environment variables. Should these not correctly refer to the \Java\javapath directory the CQL extension won't work.
+
 ## Features
 
 The plugin provides syntax highlighting for CQL:
@@ -356,3 +362,4 @@ Once ready to use a remote server, use the connection button from the primary si
 - The remote repository configuration does not currently take paging into consideration. An appropriate page size should be set on the FHIR server before execution
 - Patient contexts should be appropriately defined within the remote clinical data repository before execution
 - The extension utilizes global storage and will retain connection configurations between working sessions and across all work spaces
+
