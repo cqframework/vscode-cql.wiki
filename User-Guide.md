@@ -94,6 +94,8 @@ Within the library folder, there is a folder for each "test case", in the form o
 
 Within each test case folder are the resources for that specific test case. The resource files can be provided either directly in this folder, or they can be organized into folders by resource type name. Whether they are in the test folder or in subfolders, resources can be provided as bundles (included nested bundles), or as separate files, and in either XML or JSON format. If a Patient is provided, the id element of the Patient resource must match the name of the test case folder.
 
+> NOTE: As of the 0.7.3 release of the VSCode plugin, test case resources can no longer be provided as bundles, each resource must be in a separate file in order for it to be recognized by the plugin. This change was made to accommodate future capabilities for supporting test case authoring and updating, making it easier for the plugin to identify where resource contents should be updated.
+
 Refer to the Adding a Test Case topic below for more information.
 
 > NOTE: The plugin will actually search any subfolders of the `input/tests` folder, looking for the first match of a folder with the library name being tested. This allows for flexible organization of tests to match intent, for example, there may be `library` tests organized under a library folder, and `measure` tests organized under a measure folder. However, when this feature is used, the plugin will use the first folder it finds that matches the library name, regardless of how nested the folder structure is.
