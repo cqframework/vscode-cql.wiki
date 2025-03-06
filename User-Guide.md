@@ -248,7 +248,7 @@ Note also that if the value set is a simple extensional value set (i.e. it is de
 
 Because of this possibility, best practice is to use ValueSet resources that have an `expansion` element already computed, rather than relying on the plugin to perform the computation. In addition, any ValueSets that are more complex than simple extensional definitions will not be able to be expanded by the plugin and must have an expansion element present in order to be used.
 
-> NOTE: Because the structure of CQL projects is an extension to the FHIR IG publisher project structure, it is best practice to use an `external` sub-folder to contain value sets that are copied from other locations and not actually defined as part of the content IG. Future enhancements to the plugin will be able to make use of value sets distributed in dependent IGs, but for now, all terminology dependencies need to be copied localy in order for the plugin to make use of them.
+> NOTE: Because the structure of CQL projects is an extension to the FHIR IG publisher project structure, it is best practice to use an `external` sub-folder to contain value sets that are copied from other locations and not actually defined as part of the content IG. Future enhancements to the plugin will be able to make use of value sets distributed in dependent IGs, but for now, all terminology dependencies need to be copied locally in order for the plugin to make use of them.
 
 Once you have added any required terminology, use the same process above for committing those changes back to the repository.
 
@@ -293,6 +293,23 @@ Each of these folders contains JSON files with the FHIR resources representing t
 To create a new test case, add a new folder and place the resource files corresponding to the test case in the folder. As with the terminology, the plugin will search for any files in the folder and any sub-folders, recursively, attempting to load any files and interpret them as FHIR resources, so the files can be in XML or JSON format and can be either Bundles or individual resources, and organized in whatever folder structure makes the most sense for your team.
 
 As with changes to the CQL and Vocabulary, once you have made changes and want to commit them back to the repository, follow the same process for committing and pushing changes described above.
+
+#### Test Data File Naming
+Files can be named by `Id only` or `Type and Id`.
+**Id Only examples**
+```bash
+input\tests\library\PatientAndCoverage\minimal-patient-example\minimal-coverage-example.json
+input\tests\library\PatientAndCoverage\minimal-patient-example\minimal-organization-example.json
+input\tests\library\PatientAndCoverage\minimal-patient-example\minimal-patient-example.json
+```
+**Type and Id examples**
+```bash
+input\tests\library\PatientAndCoverage\minimal-patient-example\Coverage-mpe.json
+input\tests\library\PatientAndCoverage\minimal-patient-example\Organization-mpe.json
+input\tests\library\PatientAndCoverage\minimal-patient-example\Patient-mpe.json
+```
+
+> NOTE: Mixing `Id only` and `Type and Id` file naming conventions is not allowed. If mixed mode is used the extension won't return results.
 
 ## Running Test Cases
 
