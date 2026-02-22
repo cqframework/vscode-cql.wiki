@@ -62,6 +62,8 @@ The `Execute CQL - Select Test Cases` option will open a quick-pick that wil all
 
 ![Select Test Cases QuickPick](images/cql-execute-select-test-cases-quickpick.png)
 
+>Note: If a MeasureReport is defined for the test case, the [cqfm-testCaseDescription](http://hl7.org/fhir/us/cqfmeasures/StructureDefinition/cqfm-testCaseDescription) will be used for quickpick detail.
+
 #### Multiple Library Execution
 
 Running multiple libraries is accessible from the VSCode Command Palette.
