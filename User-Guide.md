@@ -62,7 +62,7 @@ The `Execute CQL - Select Test Cases` option will open a quick-pick that wil all
 
 ![Select Test Cases QuickPick](images/cql-execute-select-test-cases-quickpick.png)
 
->Note: If a MeasureReport is defined for the test case, the [cqfm-testCaseDescription](http://hl7.org/fhir/us/cqfmeasures/StructureDefinition/cqfm-testCaseDescription) will be used for quickpick detail.
+>Note: If a [MeasureReport](https://hl7.org/fhir/R4/measurereport.html) is defined for the test case, the [cqfm-testCaseDescription](http://hl7.org/fhir/us/cqfmeasures/StructureDefinition/cqfm-testCaseDescription) will be used for quickpick detail.
 
 #### Multiple Library Execution
 
