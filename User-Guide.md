@@ -46,6 +46,14 @@ Warnings in the CQL (i.e. messages that indicate something may be wrong or unexp
 
 The plugin supports execution of CQL. The user can run either all test cases or have the ability to select one or more individual test cases, or run mulitple libraries at the same time.
 
+#### CQL Language Server Status
+
+>Note: CQL commands require an active connection to the CQL Language Server (CQL-LS). On initial start-up, commands will not appear in the context menus or command palette until the CQL-LS connection is established.
+
+The CQL-LS status is displayed in the lower right-hand corner of the VSCode status bar. Hovering over it shows a tooltip with the CQL-LS status and version, if available.
+
+![CQL-LS Status](images/cql-ext-tooltip.png)
+
 #### Single Library Execution from context menu
 
 With an open CQL file, right-click anywhere in the CQL editor and select `Execute CQL` or `Execute CQL - Select Test Cases` from the context-menu:
