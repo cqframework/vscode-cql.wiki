@@ -407,3 +407,9 @@ Has History of Appropriate Colorectal Cancer Screening=false
 ```
 
 > NOTE: The plugin reads what is on disk, so make sure to save any changes in the editor before running your tests
+
+## Manual UAT
+
+For step-by-step manual acceptance testing of all extension features — including server
+startup, syntax highlighting, diagnostics, hover, formatting, ELM output, CQL execution,
+the call graph, and the CQL debugger — see the [UAT Script](UAT-Script).
