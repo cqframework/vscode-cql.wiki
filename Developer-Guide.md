@@ -1,5 +1,7 @@
 # CQL Developer Guide
 
+> See also: [User Guide](User-Guide) · [UAT Script](UAT-Script) · [Troubleshooting](Troubleshooting)
+
 This guide covers build setup, architecture, branch workflow, and local integration
 testing for contributors to the CQL VS Code extension and language server.
 
@@ -80,17 +82,40 @@ npm run compile
 
 ### Wiring a Locally-Built JAR
 
-By default the extension downloads the JAR version specified in `package.json`. To test
-against a locally built JAR:
+By default the extension downloads the JAR version specified in `package.json` from Maven
+Central (stable) or Sonatype Central snapshots (SNAPSHOT versions). The extension does
+**not** read from the local Maven repository (`~/.m2`). Downloaded JARs are cached in the
+extension's compiled output directory:
 
-1. Build and install the language server:
+| OS | JAR cache path |
+| --- | --- |
+| macOS / Linux | `vscode-cql/dist/java-support/jars/` |
+| Windows | `vscode-cql\dist\java-support\jars\` |
+
+To test against a locally built JAR without publishing it:
+
+1. Build the fat JAR:
 
    ```sh
    cd cql-language-server
-   mvn install -DskipTests
+   mvn package -DskipTests
    ```
 
-2. Update the version in `vscode-cql/package.json` to match the built JAR:
+   The shaded JAR is written to `ls/service/target/cql-ls-service-<version>.jar`.
+
+2. Copy the JAR into the extension's JAR cache directory, keeping the same filename:
+
+   ```sh
+   # macOS / Linux
+   cp ls/service/target/cql-ls-service-<version>.jar \
+      ../vscode-cql/dist/java-support/jars/
+
+   # Windows (PowerShell)
+   Copy-Item ls\service\target\cql-ls-service-<version>.jar `
+             ..\vscode-cql\dist\java-support\jars\
+   ```
+
+3. Update `vscode-cql/package.json` to match the version you built:
 
    ```json
    "javaDependencies": {
@@ -100,7 +125,61 @@ against a locally built JAR:
    }
    ```
 
-3. Press **F5** in `vscode-cql/` to launch with the new JAR.
+4. Press **F5** in `vscode-cql/` to launch the Extension Development Host.
+
+The extension checks whether the JAR already exists in the cache directory before
+downloading. Because you placed it there manually, it skips the download and uses your
+local build directly.
+
+### Testing with a Published SNAPSHOT
+
+The language server publishes SNAPSHOT builds to the Sonatype Central snapshots
+repository after each merge to `master`. You can inspect available versions and
+resolve the current timestamped artifact before wiring the extension to it.
+
+**List all published SNAPSHOT versions:**
+
+```sh
+curl -s "https://central.sonatype.com/repository/maven-snapshots/org/opencds/cqf/cql/ls/cql-ls-service/maven-metadata.xml"
+```
+
+**Inspect the latest timestamped build for a specific SNAPSHOT version:**
+
+```sh
+curl -s "https://central.sonatype.com/repository/maven-snapshots/org/opencds/cqf/cql/ls/cql-ls-service/<version>-SNAPSHOT/maven-metadata.xml"
+```
+
+> On Windows, `curl` is available in PowerShell 7+, Windows Terminal, and Git Bash.
+> It is NOT available in the legacy Command Prompt (`cmd.exe`) — use PowerShell or
+> Git Bash to run these commands.
+
+Replace `<version>` with the version you want (e.g. `4.3.0`). The response
+contains a `<snapshotVersions>` block with the timestamped artifact value
+(e.g. `4.3.0-20260317.123456-1`) that will be downloaded when the extension
+activates.
+
+To wire the extension to a SNAPSHOT, set
+`javaDependencies.cql-language-server.version` in `vscode-cql/package.json` to
+`<version>-SNAPSHOT` (e.g. `4.3.0-SNAPSHOT`) and press **F5**. The extension
+resolves the latest timestamped build automatically on each activation — no
+caching.
+
+**How SNAPSHOTs are published:**
+
+Every push to `master` triggers `.github/workflows/build.yml` in `cql-language-server/`.
+The workflow:
+
+1. Checks out the repo and sets up Temurin JDK 21 with Maven cache.
+2. Configures Maven server credentials (`OSSRH_USERNAME` variable + `OSSRH_TOKEN` secret)
+   for `server-id: central`.
+3. Runs `./mvnw --batch-mode -no-transfer-progress --update-snapshots deploy -Ppackage`,
+   which builds the fat JAR and uploads artifacts to Sonatype Central via
+   `central-publishing-maven-plugin`. (On Windows, replace `./mvnw` with `mvnw.cmd`.)
+4. `<autoPublish>true</autoPublish>` + `<waitUntil>published</waitUntil>` — the job blocks
+   until the artifact is fully available in the snapshots repository.
+5. Publishes JUnit test reports and uploads coverage to Codecov.
+
+The result is that every merged PR produces a new timestamped SNAPSHOT build within minutes.
 
 ### End-to-End Verification
 
@@ -108,7 +187,10 @@ After launching the dev host:
 
 - Open a `.cql` file — diagnostics and hover should work.
 - Trigger **Execute CQL**, **View ELM**, and **View Call Graph** via the Command Palette.
-- Confirm go-to-definition (F12) and document symbols (Ctrl+Shift+O) resolve correctly.
+- Confirm go-to-definition (F12) and document symbols (Windows/Linux: Ctrl+Shift+O,
+  macOS: Cmd+Shift+O) resolve correctly.
+
+For a complete structured walkthrough, see the [UAT Script](UAT-Script).
 
 ## Branching Strategy
 
@@ -141,16 +223,41 @@ via pull request. There is no `develop`, `release`, or `hotfix` tier.
 
 ### Releases
 
-Both sub-projects follow the same snapshot-based release flow:
+The two sub-projects use different versioning models but share the same trunk-based
+release philosophy: no release branches, point-in-time cuts from `master`, unscheduled
+at the discretion of the primary development team.
 
-- `master` always carries a `SNAPSHOT` version (e.g., `1.2.0-SNAPSHOT`).
-- When the team decides to release, a build is cut from `master` and published at the
-  release version (e.g., `1.1.0`) — to Maven Central for `cql-language-server`, to the
-  VS Code Marketplace for `vscode-cql`.
-- `master` is immediately bumped to the next minor SNAPSHOT (`1.2.0-SNAPSHOT`) in
-  `pom.xml` / `package.json` respectively.
-- There are no release branches — releases are point-in-time cuts from the trunk.
-- Releases are unscheduled and at the discretion of the primary development team.
+**`cql-language-server` (Maven)**
+
+- `master` always carries a `SNAPSHOT` version (e.g., `4.3.0-SNAPSHOT`).
+- Every push to `master` publishes a timestamped SNAPSHOT build automatically (see
+  [How SNAPSHOTs are published](#testing-with-a-published-snapshot) above).
+- To cut a stable release: set the version in `pom.xml` to the release version
+  (e.g., `4.3.0`), run `./mvnw deploy -Ppackage` (Windows: `mvnw.cmd deploy -Ppackage`),
+  then immediately bump to the next SNAPSHOT (`4.4.0-SNAPSHOT`).
+
+**`vscode-cql` (VS Code Marketplace)**
+
+- `master` carries a plain semver version (e.g., `0.7.13`) — no `-SNAPSHOT` suffix.
+- Pre-release builds are published to the VS Code Marketplace using the `--pre-release`
+  flag (`npm run publish:prerelease`). No special version number scheme is required;
+  VS Code distinguishes pre-release from stable via the flag, not the version number.
+- Pre-release builds wire to the `<version>-SNAPSHOT` language server artifact; stable
+  releases wire to a tagged LS release version.
+- To publish a pre-release:
+
+  ```sh
+  vsce login cqframework
+  npm run publish:prerelease
+  ```
+
+- To publish a stable release:
+  1. Set `javaDependencies.cql-language-server.version` in `package.json` to the
+     released LS version.
+  2. Update `CHANGELOG.md`.
+  3. `vsce login cqframework && npm run publish`
+  4. Create a GitHub release tag `vX.X.X`.
+  5. Bump `version` in `package.json` for the next dev cycle.
 
 ### Dev Sandbox
 

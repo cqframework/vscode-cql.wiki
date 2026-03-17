@@ -1,5 +1,7 @@
 # CQFramework Clinical Quality Language VSCode Extension
 
+> See also: [Developer Guide](Developer-Guide) · [UAT Script](UAT-Script) · [Troubleshooting](Troubleshooting)
+
 The extension adds syntax highlighting, semantic (error) highlighting, and local execution for HL7 [Clinical Quality Language (CQL)](http://cql.hl7.org) to [Visual Studio Code](https://code.visualstudio.com/)
 
 ## Installing Visual Studio Code
@@ -22,7 +24,9 @@ In addition, this extension requires Java to be installed. It'll prompt you to i
 
 Download and unzip [vscodeTest.zip](images/vscodeTest.zip) to a local drive. In VSCode, use 'Open Folder', open the /vscodeTest directory. This should also open a panel on the left hand side called 'Explorer'. Select the /input/cql/HelloWorld.cql file, which should display on the right hand side. Select the CQL file on right, right mouse click, 'Execute CQL' option. This should cause a new HelloWorld.txt file to be generated, which should contain "HelloWorld=Your CQL extension works if you see this text in the output HelloWorld.TXT file". If you see that output being generated your CQL extension has been installed correctly and is up and working.
 
-If not: please ensure you have the latest version of VSCode and Java. Please check your PATH environment variables. Should these not correctly refer to the \Java\javapath directory the CQL extension won't work.
+If not: please ensure you have the latest version of VSCode and Java. Please check your PATH environment variables. Should these not correctly refer to the Java install directory the CQL extension won't work.
+On Windows this is typically `\Java\javapath`; on macOS/Linux, confirm with `which java` or
+`java -version` that Java is on your PATH.
 
 ## Features
 
@@ -45,6 +49,8 @@ Warnings in the CQL (i.e. messages that indicate something may be wrong or unexp
 ### Executing CQL
 
 The plugin supports execution of CQL. The user can run either all test cases or have the ability to select one or more individual test cases, or run mulitple libraries at the same time.
+
+> For a structured test walkthrough, see the [UAT Script](UAT-Script).
 
 #### CQL Language Server Status
 
@@ -110,7 +116,7 @@ The plugin also supports vocabulary and data access as part of execution, see th
 
 By default all test cases found in a measure specific test folder will be executed. There is an option to exclude specific test cases.
 
-To exclude test cases, create a `config.json` file in the `input\tests` folder.
+To exclude test cases, create a `config.json` file in the `input/tests` folder.
 
 ![Tests Configuration](images/tests-config-file.png)
 
@@ -185,74 +191,6 @@ The plugin can make use of an options file to support setting compiler and run-t
 
 For a complete description of the available options, refer to the [Usage](https://github.com/cqframework/clinical_quality_language/blob/master/Src/java/cql-to-elm/OVERVIEW.md#usage) topic in the CQL-to-ELM translator documentation.
 
-## Cloning a Repository
-
-To support collaboration among multiple authors, Visual Studio Code has built-in support for using [Github](https://github.com). To use Github, you will need a Github [account](https://github.com/signup), it's free and can be associated with your favorite identity provider if you want. Once you have a github account, go to the Source Control tab in Visual Studio Code and select "Clone a repository":
-
-![Cloning a Repository](images/cloning-a-repository.png)
-
-In the popup that displays select `Clone from github`:
-
-![Clone from Github](images/clone-from-github.png)
-
-Type in the Github organization and repository you want to clone (e.g. `cqframework/cqf-ccc`), then select the repository in the dropdown:
-
-![Clone CQF-CCC](images/clone-cqf-ccc.png)
-
-Choose a folder locally where you want to clone the repository and click `Select a Repository Destination`:
-
-![Local Repository Folder](images/local-repository-folder.png)
-
-VSCode will prompt you whether you want to open the newly cloned repository:
-
-![Open Repository](images/open-repository.png)
-
-VSCode will then prompt for whether you trust the authors of the repository. Select `Yes, I trust the authors`. You can optionally select the checkbox to `Trust the authors of all files in the parent folder`, that way other repositories you clone from this same organization will already be trusted.
-
-![Trust Authors](images/trust-authors.png)
-
-You are now taken to the main VSCode folder explorer interface. On the left-hand side you will see a listing of the files and folders in the repository:
-
-![Newly Cloned Repository](images/newly-cloned-repository.png)
-
-## Making Changes to a Library
-
-In the explorer view, navigate to the `input/cql` folder to see all the CQL files in the repository. Click on the CQL file you want to open:
-
-![Open CQL File](images/open-cql-file.png)
-
-Make some changes to the CQL library (in this case we've added a comment to the expression). Then save the changes and the editor will indicate where the changed lines are in the file, and the explorer will indicate that the file is modified:
-
-![Modified Library](images/modified-library.png)
-
-These changes are only in your local clone of the repository at this point, so they are visible only to you.
-
-## Committing Changes to a Library
-
-To commit these changes back to the github repository, select the Source Control icon on the left side of VSCode:
-
-![View Changes](images/view-changes.png)
-
-Provide a message describing the changes, and select the `+` icon next to the list of changes to `Stage All Changes`:
-
-![Stage Changes](images/staging-changes.png)
-
-Once the changes you want to commit back to the repository are staged, pull down the arrow on the Commit button and select `Commit and Push`:
-
-![Commit and Push](images/commit-and-push.png)
-
-This will commit the changes directly back to the main branch of the repository.
-
-> NOTE: This process requires write access to the repository. Contact the repository administrator to ensure you have privileges to write.
-
-> NOTE: Many repositories require the use of a Pull Request to commit changes to the main branch of the repository. There is an extension (github.vscode-pull-request-github) that enables the use of pull requests in VSCode.
-
-## Pulling Changes from the Repository
-
-To pull changes from the github repository (i.e. get the latest changes that other users have committed), click the Source Control icon on the left side of VSCode, and open the Source Control menu by clicking the ellipses. On the Source Control menu, select Pull:
-
-![Pull Changes](images/pull-changes.png)
-
 ## Using Terminology
 
 The plugin can use locally available value sets in the form of FHIR [ValueSet](http://hl7.org/fhir/valueset.html) resources. The plugin looks in the input/vocabulary/valueset folder (and any sub-folders recursively) and loads any files it finds and tries to interpret them as FHIR ValueSet resources. This means that the value set files can be FHIR Bundles or FHIR ValueSet resources in both XML and JSON format.
@@ -322,9 +260,10 @@ Once you have added any required terminology, use the same process above for com
 
 The plugin is also capable of making use of locally available FHIR resources for test data. The plugin looks in the `input/tests` folder (and any sub-folders, recursively) for a folder with the same name as the library being tested. For example, when running the `ColorectalCancerElements` library, the plugin will look in the `input/cql/library/ColorectalCancerElements` folder.
 
-The evaluation log lists the directory that the plugin is using to find test data:
+The evaluation log lists the directory that the plugin is using to find test data
+(paths shown are a Windows example; on macOS/Linux they use forward slashes):
 
-```bash
+```text
 Executing CQL...
 CQL path: c:\Users\Bryn\Documents\Src\Github\CQFramework\cqf-ccc\input\cql
 Data path: c:\Users\Bryn\Documents\Src\Github\CQFramework\cqf-ccc\input\tests\library\ColorectalCancerElements
@@ -368,26 +307,35 @@ Files can be named by `Id only` or `Type and Id`.
 #### Id Only examples
 
 ```bash
-input\tests\library\PatientAndCoverage\minimal-patient-example\minimal-coverage-example.json
-input\tests\library\PatientAndCoverage\minimal-patient-example\minimal-organization-example.json
-input\tests\library\PatientAndCoverage\minimal-patient-example\minimal-patient-example.json
+input/tests/library/PatientAndCoverage/minimal-patient-example/minimal-coverage-example.json
+input/tests/library/PatientAndCoverage/minimal-patient-example/minimal-organization-example.json
+input/tests/library/PatientAndCoverage/minimal-patient-example/minimal-patient-example.json
 ```
 
 #### Type and Id examples
 
 ```bash
-input\tests\library\PatientAndCoverage\minimal-patient-example\Coverage-mpe.json
-input\tests\library\PatientAndCoverage\minimal-patient-example\Organization-mpe.json
-input\tests\library\PatientAndCoverage\minimal-patient-example\Patient-mpe.json
+input/tests/library/PatientAndCoverage/minimal-patient-example/Coverage-mpe.json
+input/tests/library/PatientAndCoverage/minimal-patient-example/Organization-mpe.json
+input/tests/library/PatientAndCoverage/minimal-patient-example/Patient-mpe.json
 ```
 
 > NOTE: Mixing `Id only` and `Type and Id` file naming conventions is not allowed. If mixed mode is used the extension won't return results.
 
 ## Running Test Cases
 
-Once you have defined your test cases, right click anywhere in the library and select `Execute CQL` to run the library. The plugin will find the test cases and run the library for each test case, outputting the result of evaluating each expression definition in the library to the evaluation log:
+Once you have defined your test cases, right click anywhere in the library and select
+`Execute CQL` to run all test cases, or `Execute CQL - Select Test Cases` to choose
+one or more specific test cases via a quick-pick dialog. See
+[Running One or More Test Cases](#running-one-or-more-test-cases) for details on the
+quick-pick behavior. The plugin will find the test cases and run the library for each
+selected test case, outputting the result of evaluating each expression definition in
+the library to the evaluation log:
 
-```bash
+> **Note:** The paths below are Windows examples. On macOS/Linux they use forward
+> slashes (e.g., `/Users/username/.../input/cql`).
+
+```text
 Executing CQL...
 CQL path: c:\Users\Bryn\Documents\Src\Github\CQFramework\cqf-ccc\input\cql
 Data path: c:\Users\Bryn\Documents\Src\Github\CQFramework\cqf-ccc\input\tests\library\ColorectalCancerElements
@@ -413,3 +361,73 @@ Has History of Appropriate Colorectal Cancer Screening=false
 For step-by-step manual acceptance testing of all extension features — including server
 startup, syntax highlighting, diagnostics, hover, formatting, ELM output, CQL execution,
 the call graph, and the CQL debugger — see the [UAT Script](UAT-Script).
+
+## Collaborating with GitHub
+
+## Cloning a Repository
+
+To support collaboration among multiple authors, Visual Studio Code has built-in support for using [Github](https://github.com). To use Github, you will need a Github [account](https://github.com/signup), it's free and can be associated with your favorite identity provider if you want. Once you have a github account, go to the Source Control tab in Visual Studio Code and select "Clone a repository":
+
+![Cloning a Repository](images/cloning-a-repository.png)
+
+In the popup that displays select `Clone from github`:
+
+![Clone from Github](images/clone-from-github.png)
+
+Type in the Github organization and repository you want to clone (e.g. `cqframework/cqf-ccc`), then select the repository in the dropdown:
+
+![Clone CQF-CCC](images/clone-cqf-ccc.png)
+
+Choose a folder locally where you want to clone the repository and click `Select a Repository Destination`:
+
+![Local Repository Folder](images/local-repository-folder.png)
+
+VSCode will prompt you whether you want to open the newly cloned repository:
+
+![Open Repository](images/open-repository.png)
+
+VSCode will then prompt for whether you trust the authors of the repository. Select `Yes, I trust the authors`. You can optionally select the checkbox to `Trust the authors of all files in the parent folder`, that way other repositories you clone from this same organization will already be trusted.
+
+![Trust Authors](images/trust-authors.png)
+
+You are now taken to the main VSCode folder explorer interface. On the left-hand side you will see a listing of the files and folders in the repository:
+
+![Newly Cloned Repository](images/newly-cloned-repository.png)
+
+## Making Changes to a Library
+
+In the explorer view, navigate to the `input/cql` folder to see all the CQL files in the repository. Click on the CQL file you want to open:
+
+![Open CQL File](images/open-cql-file.png)
+
+Make some changes to the CQL library (in this case we've added a comment to the expression). Then save the changes and the editor will indicate where the changed lines are in the file, and the explorer will indicate that the file is modified:
+
+![Modified Library](images/modified-library.png)
+
+These changes are only in your local clone of the repository at this point, so they are visible only to you.
+
+## Committing Changes to a Library
+
+To commit these changes back to the github repository, select the Source Control icon on the left side of VSCode:
+
+![View Changes](images/view-changes.png)
+
+Provide a message describing the changes, and select the `+` icon next to the list of changes to `Stage All Changes`:
+
+![Stage Changes](images/staging-changes.png)
+
+Once the changes you want to commit back to the repository are staged, pull down the arrow on the Commit button and select `Commit and Push`:
+
+![Commit and Push](images/commit-and-push.png)
+
+This will commit the changes directly back to the main branch of the repository.
+
+> NOTE: This process requires write access to the repository. Contact the repository administrator to ensure you have privileges to write.
+
+> NOTE: Many repositories require the use of a Pull Request to commit changes to the main branch of the repository. There is an extension (github.vscode-pull-request-github) that enables the use of pull requests in VSCode.
+
+## Pulling Changes from the Repository
+
+To pull changes from the github repository (i.e. get the latest changes that other users have committed), click the Source Control icon on the left side of VSCode, and open the Source Control menu by clicking the ellipses. On the Source Control menu, select Pull:
+
+![Pull Changes](images/pull-changes.png)

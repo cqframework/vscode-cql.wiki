@@ -328,7 +328,7 @@ define "Is Active Patient":
    ```
 
 2. Right-click in the editor → **Format Document**
-   (or Shift+Alt+F / Shift+Option+F)
+   (Windows/Linux: Shift+Alt+F, macOS: Shift+Option+F)
 
 **Expected:**
 
@@ -522,9 +522,6 @@ Each bundle is a FHIR Transaction bundle with patient data and a `MeasureReport`
 
 ## 9. View Call Graph
 
-> **Note:** This feature is on the `feature/cql-call-graph` branch.
-> Skip this section if testing the `master` branch.
-
 ### TC-027: View Call Graph
 
 **Steps:**
@@ -559,9 +556,6 @@ Each bundle is a FHIR Transaction bundle with patient data and a `MeasureReport`
 ---
 
 ## 10. CQL Debugger
-
-> **Note:** This feature is on the `feature/cql-debugger` branch (stacked on
-> `feature/kotlin-migration`). Skip this section if testing `master`.
 
 ### TC-029: Debug Launch Configuration
 
