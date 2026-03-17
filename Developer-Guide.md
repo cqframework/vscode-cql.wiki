@@ -240,8 +240,13 @@ at the discretion of the primary development team.
 
 - `master` carries a plain semver version (e.g., `0.7.13`) — no `-SNAPSHOT` suffix.
 - Pre-release builds are published to the VS Code Marketplace using the `--pre-release`
-  flag (`npm run publish:prerelease`). No special version number scheme is required;
-  VS Code distinguishes pre-release from stable via the flag, not the version number.
+  flag (`npm run publish:prerelease`). **The `--pre-release` flag is the only thing that
+  determines the channel** — the Marketplace has no automatic detection based on version
+  numbers. The odd/even minor convention (`0.7.x` pre-release, `0.8.x` stable) is a
+  developer convention only, used to keep the two version tracks from colliding. You can
+  publish a pre-release from any branch with any semver version.
+- Version numbers are **globally unique across both channels** — you cannot publish the
+  same version as both stable and pre-release (unlike Maven's SNAPSHOT model).
 - Pre-release builds wire to the `<version>-SNAPSHOT` language server artifact; stable
   releases wire to a tagged LS release version.
 - To publish a pre-release:
