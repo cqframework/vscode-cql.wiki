@@ -130,6 +130,88 @@ The plugin will open a new editor with the ELM output using the selected format,
 
 This feature is useful mainly as a tool for helping understand what an engine is doing or when debugging an unexpected result or error.
 
+### Debugging CQL
+
+The plugin supports interactive step-through debugging of CQL libraries using the VS Code Debug Adapter Protocol (DAP). Breakpoints can be set on any expression definition, and the Variables panel shows the result of each expression as it is evaluated.
+
+#### Starting a Debug Session
+
+The quickest way to start debugging is via the **Debug CQL File** button (▷ with a bug icon) that appears in the editor title bar whenever a `.cql` file is open. Clicking it launches the debugger using the active file.
+
+Alternatively, press **F5** or use `Run > Start Debugging` to launch via a `launch.json` configuration (see below).
+
+#### Setting Breakpoints
+
+Click in the gutter (left margin of the editor) on any line containing an expression definition to set a breakpoint. The debugger will pause before evaluating that expression and display its result in the Variables panel.
+
+> **Note:** Breakpoints on non-expression lines (e.g., `library` declarations, `using` statements) are shown as unverified and are not hit during evaluation.
+
+#### Stepping
+
+The standard VS Code step controls are available:
+
+- **Continue (F5)** — resume evaluation to the next breakpoint
+- **Step Over (F10)** / **Step Into (F11)** / **Step Out (Shift+F11)** — all advance to the next breakpoint (CQL's functional evaluation model does not support sub-expression stepping)
+
+#### Debug Launch Configuration
+
+The debugger is configured via a `.vscode/launch.json` file in the workspace. When no `launch.json` exists, VS Code generates a default one the first time you press F5 or click the debug button.
+
+The required configuration looks like this:
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "cql",
+      "request": "launch",
+      "name": "Evaluate CQL",
+      "libraryUri": "${fileDirname}",
+      "cqlFileUri": "${file}",
+      "libraryName": "${fileBasenameNoExtension}"
+    }
+  ]
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `libraryUri` | Yes | URI to the **directory** containing the `.cql` files (use `${fileDirname}`) |
+| `libraryName` | Yes | CQL library name — must match the `library` declaration in the file (use `${fileBasenameNoExtension}`) |
+| `cqlFileUri` | No | URI to the specific `.cql` file being debugged (use `${file}`; derived from `libraryUri`/`libraryName` if omitted) |
+| `fhirVersion` | No | FHIR version to use (default: `R4`) |
+| `terminologyUri` | No | URI to the directory containing FHIR ValueSet resources (defaults to `input/vocabulary/valueset`) |
+| `modelUri` | No | URI to the directory containing patient test data (defaults to `input/tests`) |
+| `context` | No | Evaluation context (default: `Patient`) |
+| `contextValue` | No | Patient ID to use as the evaluation context |
+
+> **Migrating an existing `launch.json`:** Configurations created before version 0.7.13 may have `"libraryUri": "${file}"` (pointing to the file rather than its directory). Update this to `"libraryUri": "${fileDirname}"` and add `"cqlFileUri": "${file}"` to ensure the debugger can correctly resolve library dependencies.
+
+#### Variables Panel
+
+When the debugger is paused at a breakpoint the Variables panel shows three scopes:
+
+| Scope | Content |
+| --- | --- |
+| Arguments | Parameter values passed to the current function (only shown when paused at a `define function`) |
+| Expressions | Results of all `define` expressions evaluated so far in this session |
+| Context | The evaluation context, e.g. `Patient = <patient-id>` |
+
+#### Known Limitations
+
+- **Step controls are coarse.** Continue (F5), Step Over (F10), Step Into (F11), and Step Out (Shift+F11) all advance to the next breakpoint. CQL's functional evaluation model does not support stepping into individual sub-expressions within a `define` body.
+- **Results are pre-computed.** The engine runs all expressions to completion before the replay begins, so the Variables panel always shows the final result of an expression. This matches what you would see from Execute CQL and is correct for the vast majority of cases.
+- **No live data editing.** Patient test data is loaded from disk at session start. To evaluate with different data, edit the FHIR resource files on disk and restart the debug session.
+- **Single-library scope.** Only expressions defined in the library being debugged appear as breakpointable. Expressions in included libraries are evaluated but cannot be paused on.
+- **No conditional breakpoints.** All breakpoints pause unconditionally regardless of any condition entered in VS Code's breakpoint editor.
+
+#### Test Data Requirements
+
+The CQL debugger evaluates expressions against patient test data. At least one test case folder (a patient directory under `input/tests/<LibraryName>/`) must exist for the debug session to produce results. If no test data is found, expressions will evaluate to `null`.
+
+See [CQL Project Structure](#cql-project-structure) and [Adding Test Data](#adding-test-data) for details on how to set up test cases.
+
 ### CQL Project Structure
 
 The translation and execution capabilities in the plugin expect CQL files to be in the following directories, by convention:
@@ -413,3 +495,14 @@ Has History of Appropriate Colorectal Cancer Screening=false
 For step-by-step manual acceptance testing of all extension features — including server
 startup, syntax highlighting, diagnostics, hover, formatting, ELM output, CQL execution,
 the call graph, and the CQL debugger — see the [UAT Script](UAT-Script).
+
+## Java Environment Troubleshooting
+
+The most common error is `Error: spawn /undefined/bin/java ENOENT`, which indicates that `JAVA_HOME` is not set or accessible to the extension.
+
+| Manager | Setup Instructions |
+| :--- | :--- |
+| **SDKMAN!** | Usually manages `JAVA_HOME` automatically. Ensure you have run `sdk use java <version>`. |
+| **jenv** | Add `jenv add ~/.jenv/plugins/java/set-java-home.zsh` (or `.bash`) to your shell profile. |
+| **asdf** | Ensure the Java plugin is set to export the environment variable: `echo "java_home_export = yes" >> ~/.asdfrc`. |
+| **mise** | Ensure `java_home = true` is set in your `.mise.toml` or your shell is correctly evaluating `mise activate`. |

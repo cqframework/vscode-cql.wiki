@@ -110,44 +110,161 @@ After launching the dev host:
 - Trigger **Execute CQL**, **View ELM**, and **View Call Graph** via the Command Palette.
 - Confirm go-to-definition (F12) and document symbols (Ctrl+Shift+O) resolve correctly.
 
+## Versioning
+
+Versioning is critical to both the VSCode extension and CQL Language Server. Deployment systems for both projects have well defined rules on verisoning. Publishing will fail if the versioning rules are not followed.
+
+### VSCode Extension
+
+The VScode extension is published to the [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=cqframework.cql).
+
+> Note (2026-03-29):
+There are plans to support publishing to [Open VSX Registry](https://open-vsx.org/).
+
+VSCode Marketplace expects projects to use `semver`. Convention dictates that `even` minor versions are for release versions and `odd` minor versions are for pre-release versions. Prerelease version suffixes, e.g. `-alpha`, `-prerelease`, etc, are not supported
+
+Development should be done on `Prerelease` versions. Once the pre-release has based UAT'd a release version can be published to the VS Code Marketplace.
+
+Prior to promoting a `Prerelease` version to a `Release` version, ensure that the next `Prerelease` is published.
+
+> "VS Code will automatically update extensions to the highest version available, so even if a user opted-into a pre-release version and there is an extension release with a higher version, the user will be updated to the released version. So, we recommend that extensions use major.EVEN_NUMBER.patch for release versions and major.ODD_NUMBER.patch for pre-release versions. For example: 0.2.*for release and 0.3.* for pre-release."
+> "If extension authors do not want their pre-release users to be updated to the release version, we recommend always incrementing and publishing a new pre-release version before publishing a release version to make sure that the pre-release version is always higher. Note that while pre-release users will be updated to a release version if it is higher, they still remain eligible to automatically update to future pre-releases with higher version numbers than the release version."
+> [VSCode Publishing Extensions - Prerelease notes](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#prerelease-extensions)
+
+### CQL Language Server (CQL-LS)
+
+The CQL Language Server, which is a FAT jar, is published to [Maven Central](https://central.sonatype.com/artifact/org.opencds.cqf.cql.ls/cql-ls).
+
+CQL-LS uses `semver` for release, and also supports `-SNAPSHOT` versions. Snapshots are pre-release versions of the next release.
+
 ## Branching Strategy
 
 This project uses **trunk-based branching**. `master` is the trunk — the single
 long-lived branch. All work happens on short-lived branches that merge back to `master`
-via pull request. There is no `develop`, `release`, or `hotfix` tier.
-
-### Feature Branches
+via pull requests. There is no `develop`, `release`, or `hotfix` tier.
 
 - Always branch from `master`. Never commit directly to `master`.
 - Branch naming:
   - `feature/<name>` for new features
-  - `bugfix/<name>` for bug fixes
+  - `bugfix/<name>`  for bug fixes
+  - `hotfix/<name>`  for hotfixes
+  - `task/<name>`    for code-sprecific changes, e.g. documentation, github CI/CD, version changes, etc.
 - Keep PRs small and focused on a single concern. When a feature is large, split it into
   multiple focused PRs rather than one large PR — reviews are faster and easier to revert.
 - Check your current branch before starting work:
 
-  ```sh
-  git branch --show-current
-  ```
+   ```sh
+   git branch --show-current
+   ```
 
 - When one feature depends on another that has not yet merged, stack branches:
 
-  ```sh
-  git checkout feature/first-feature
-  git checkout -b feature/second-feature
-  ```
+   ```sh
+   git checkout feature/first-feature
+   git checkout -b feature/second-feature
+   ```
 
   Rebase the stacked branch onto `master` after the base PR merges.
 
+### Hot Fixes
+
+Since there is no long-lived release branches, when faced with having to create a Hotfix for an existing release a developer will have to pull the tagged release and use that as the base for the hotfix.
+
+Since tags are technically "immutable" (unchanging) pointers to a specific commit, you can't just "edit" a tag. Instead, you branch off the tag, fix the code, and create a new tag.
+
+1. Identify the Point of Failure
+First, find the tag associated with the buggy release (e.g., v1.0.0).
+
+2. Create a Branch from the Tag
+You need a workspace to apply your fix. Create a new branch starting exactly where the old release was.
+
+   ```sh
+   git checkout -b hotfix/fix-login-error v1.0.0
+   ```
+
+3. Apply and Commit the Fix
+Fix the bug, test it, and commit the changes to this temporary branch.
+
+   ```sh
+   git add .
+   git commit -m "fix: resolve login authentication timeout"
+   ```
+
+4. Tag the New Release
+Now, create a new semantic version tag (e.g., v1.0.1). This signals to your CI/CD pipeline that a new, stable version is ready for production.
+
+   ```sh
+   git tag -a v1.0.1 -m "Hotfix for login timeout"
+   git push origin v1.0.1
+   ```
+
+5. Don't Forget the Trunk!
+This is the most important step in trunk-based development. You must ensure the fix also exists in the main branch so the bug doesn't reappear in the next major release.
+
+- If the fix is small: Cherry-pick the commit into main.
+- If it's complex: Merge the hotfix branch back into main.
+
 ### Releases
 
-Both sub-projects follow the same snapshot-based release flow:
+#### VSCode Extension
+
+1. Prep `Release` version:
+   1. Create new `task/release-vX.X.0` branch
+   2. Update `package.json` - version to the next `Release`, i.e. `even` minor, version
+   3. Update `CHANGELOG.md` - add a new section at the top with a summary of changes (see existing entries for format)
+   4. Push changes  to origin
+   5. Create PR the version change
+   6. After passing CI Build = ready for publishing to the VS Code Marketplace
+   7. Merge into `master`
+   8. Create a `tagged` version in [github](https://github.com/cqframework/vscode-cql/releases)
+
+2. Prep next `Prerelease` version:
+   1. Create new `task/prerelease-vX.X.0` branch
+   2. Update `package.json` - version to the next `Prerelease`, i.e. `odd` minor, version
+   3. Update `CHANGELOG.md` - add a new section at the top with a summary of changes (see existing entries for format)
+   4. Push changes  to origin
+   5. Create PR the version change
+   6. After passing CI Build = ready for publishing to the VS Code Marketplace
+   7. Merge into `master`
+   8. Create a `tagged` version in [github](https://github.com/cqframework/vscode-cql/releases)
+
+3. Publish the next `Prerelease` version to the VS Code Marketplace
+   1. Pull master, and confirm the version is the same as the `Prerelease` version from `Step 2`
+   2. Run `vsce login cqframework` to authenticate
+   3. Run `vsce publish --prerelease`
+   4. Wait for publishing to complete. Following publishing process at the Manage Publishers & Extensions page.
+
+4. Publish the `Release` version to the VS Code Marketplace
+   1. Checkout the `tagged` version from `Step 1`
+
+    ```sh
+    git checkout <tag_name>
+    ```
+
+   1. Run `vsce login cqframework` to authenticate
+   2. Run `vsce publish --prerelease`
+
+5. Setup the working `Prerelease` version:
+   1. Create new `task/prerelease-vX.X.1` branch, keep the same major and minor version of the `Prerelease` version
+   2. Update `package.json` - version to `X.X.1`, keep the same major and minor version of the `Prerelease` version only change the patch
+   3. Push changes  to origin
+   4. Create PR the version change
+   5. After passing CI Build = ready for publishing to the VS Code Marketplace
+   6. Merge into `master`
+   7. Development can now continue on the new `master` branch using the `Prerelease` `patched` version.
+
+> Note: Once a `semver` has been published to the marketplace it cannont be reused. Publishing the `Prerelease` version `X.<ODD>.0` is needed to keep VSCode from overwriting a user's pre-release version. This is a limitation of VSCode and how extensions are handled.
+
+*Todo (2026-03-29): This should be automated with the CI/CD pipeline. These are too many steps to depend on "manual" execution.*
+
+#### CQL Language Server
+
+Language Server is kotlin-based and uses snapshot-based release flow:
 
 - `master` always carries a `SNAPSHOT` version (e.g., `1.2.0-SNAPSHOT`).
 - When the team decides to release, a build is cut from `master` and published at the
-  release version (e.g., `1.1.0`) — to Maven Central for `cql-language-server`, to the
-  VS Code Marketplace for `vscode-cql`.
-- `master` is immediately bumped to the next minor SNAPSHOT (`1.2.0-SNAPSHOT`) in
+  release version (e.g., `1.2.0`) — to Maven Central for `cql-language-server`
+- `master` is immediately bumped to the next minor SNAPSHOT (`1.3.0-SNAPSHOT`) in
   `pom.xml` / `package.json` respectively.
 - There are no release branches — releases are point-in-time cuts from the trunk.
 - Releases are unscheduled and at the discretion of the primary development team.
