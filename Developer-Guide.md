@@ -244,18 +244,28 @@ This is the most important step in trunk-based development. You must ensure the 
    1. Run `vsce login cqframework` to authenticate
    2. Run `vsce publish --prerelease`
 
-5. Setup the working `Prerelease` version:
-   1. Create new `task/prerelease-vX.X.1` branch, keep the same major and minor version of the `Prerelease` version
-   2. Update `package.json` - version to `X.X.1`, keep the same major and minor version of the `Prerelease` version only change the patch
-   3. Push changes  to origin
-   4. Create PR the version change
-   5. After passing CI Build = ready for publishing to the VS Code Marketplace
-   6. Merge into `master`
-   7. Development can now continue on the new `master` branch using the `Prerelease` `patched` version.
-
 > Note: Once a `semver` has been published to the marketplace it cannont be reused. Publishing the `Prerelease` version `X.<ODD>.0` is needed to keep VSCode from overwriting a user's pre-release version. This is a limitation of VSCode and how extensions are handled.
 
-*Todo (2026-03-29): This should be automated with the CI/CD pipeline. These are too many steps to depend on "manual" execution.*
+<!--
+Todo (2026-03-29): This should be automated with the CI/CD pipeline. These are too many steps to depend on "manual" execution.
+-->
+
+#### Working with the `Prerelease` version
+
+The `Prerelease` version is meant to be the "working" version of the master branch. During development, updates should be made to the  `Prerelease` version of the `master` branch. Once `Prerelease` changes are stable bump versions, as detailed above, to publish an offical release and the next `Prerelease` starter version.
+
+The `Prelease` working version can be created immediately after the previous offical release, or the developers can wait until there are changes ready for merging to `master`.
+
+##### Example `Prerelease` work flow
+
+   1. Update `package.json` - version to `X.X.1`, keep the same major and minor version of the `Prerelease` version only change the patch
+   2. Push changes  to origin
+   3. Create PR the version change
+   4. After passing CI Build = ready for publishing to the VS Code Marketplace
+   5. Merge into `master`
+   6. Development can now continue on the new `master` branch using the `Prerelease` `patched` version.
+
+*Only the verison is changed, there is no publish step. These changes are only for development.*
 
 #### CQL Language Server
 
