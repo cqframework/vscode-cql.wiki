@@ -206,11 +206,18 @@ This is the most important step in trunk-based development. You must ensure the 
 
 ### Releases
 
-#### VSCode Extension
+Developers may encounter different situtations leading up to an offical release cycle. This example is for those common scenario, but its left to the developers to handle each release appropiately as circumstances dictate.
+
+The typical release cycle is:
+
+- developers following trunk-based branching against `master`
+- `master` has a `Prerelease` version, with the patch version being updated on each published `Prerelease`
+
+#### Versioning and Publishing
 
 1. Prep `Release` version:
-   1. Create new `task/release-vX.X.0` branch
-   2. Update `package.json` - version to the next `Release`, i.e. `even` minor, version
+   1. Create new `task/release-vX.X.0` branch off of `master`
+   2. Update `package.json` - version to the next `Release`, i.e. `even` minor, version. Expected patch version is `0`.
    3. Update `CHANGELOG.md` - add a new section at the top with a summary of changes (see existing entries for format)
    4. Push changes  to origin
    5. Create PR the version change
@@ -220,7 +227,7 @@ This is the most important step in trunk-based development. You must ensure the 
 
 2. Prep next `Prerelease` version:
    1. Create new `task/prerelease-vX.X.0` branch
-   2. Update `package.json` - version to the next `Prerelease`, i.e. `odd` minor, version
+   2. Update `package.json` - version to the next `Prerelease`, i.e. `odd` minor, version. Expected patch version is `0`.
    3. Update `CHANGELOG.md` - add a new section at the top with a summary of changes (see existing entries for format)
    4. Push changes  to origin
    5. Create PR the version change
