@@ -18,8 +18,8 @@ master after each earlier PR merges.
 
 | # | Feature | `cql-language-server` branch | `vscode-cql` branch | Notes |
 |---|---------|------------------------------|---------------------|-------|
-| 1 | Kotlin migration | `feature/kotlin-migration` | version bump only | Converts server Java → Kotlin, removes Spring Boot. No extension code changes — just a JAR version bump after publish. |
-| 2 | CQL Explorer | no change | `feature/cql-explorer` | Adds logical view of CQL project that groups cql, test cases, test results by library. |
+| 1 | Kotlin migration | `feature/kotlin-migration` | version bump only | Converts server Java → Kotlin, removes Spring Boot. No extension code changes — just a JAR version bump after publish. Released in 0.9.1 |
+| 2 | CQL Explorer | no change | `feature/cql-explorer` | Adds logical view of CQL project that groups cql, test cases, test results by library.  Released in 0.9.2 |
 | 3 | Cross-directory library search | `feature/cross-directory-library-search` | none | Server-only: Execute CQL now discovers CQL libraries across all workspace directories, not just the active file's directory. |
 | 4 | Code navigation | `feature/code-navigation` | `feature/code-navigation` | Go-to-definition and document symbols. Extension adds `wordPattern` for quoted CQL identifiers. |
 | 5 | CQL debugger | `feature/cql-debugger` | `feature/cql-debugger` | DAP debugger for step-through CQL evaluation. Extension adds launch config, debug adapter factory, and debug command. |
