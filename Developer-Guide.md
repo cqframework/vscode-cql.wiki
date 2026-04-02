@@ -166,6 +166,49 @@ via pull requests. There is no `develop`, `release`, or `hotfix` tier.
 
   Rebase the stacked branch onto `master` after the base PR merges.
 
+### Stacked Branch Rebasing
+
+When a base branch merges to master, any branch stacked on top of it must be rebased
+before its own PR opens. The general pattern is:
+
+```sh
+git rebase --onto master feature/<base-branch> feature/<stacked-branch>
+```
+
+This replays only the commits unique to `<stacked-branch>` on top of master, discarding
+the base branch commits that are now in master.
+
+#### Current stacking relationships
+
+`feature/kotlin-migration` has merged to master. These `cql-language-server` branches were
+stacked on it and need rebasing before their PRs open:
+
+```sh
+# from cql-language-server/
+git rebase --onto master feature/kotlin-migration feature/cross-directory-library-search
+git rebase --onto master feature/kotlin-migration feature/code-navigation
+git rebase --onto master feature/kotlin-migration feature/cql-debugger
+```
+
+`feature/cql-engine-upgrade` is stacked on `feature/cql-debugger`. Before opening the
+engine upgrade PR, detach it so it contains only its own commits:
+
+```sh
+git rebase --onto master feature/cql-debugger feature/cql-engine-upgrade
+```
+
+After the engine upgrade merges, rebase `feature/cql-debugger` onto updated master:
+
+```sh
+git rebase --onto master feature/kotlin-migration feature/cql-debugger
+```
+
+`feature/execute-cql-optimization` is stacked on `feature/execute-cql-rpc` — open its PR
+only after `feature/execute-cql-rpc` merges.
+
+`vscode-cql` branches for `feature/cross-directory-library-search` and
+`feature/code-navigation` are already based on master — no rebase needed.
+
 ### Hot Fixes
 
 Since there is no long-lived release branches, when faced with having to create a Hotfix for an existing release a developer will have to pull the tagged release and use that as the base for the hotfix.
