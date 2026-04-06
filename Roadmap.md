@@ -25,11 +25,11 @@ each earlier PR merges.
 | 2b | Explorer filtering bugfix | — | v0.9.3 | Complete — pending PR | Extension only. Bugfix for CQL Explorer filtering behavior. |
 | 3 | Module consolidation | v4.5.0 | v0.9.4 | Complete — pending PR | Server only. 6 Maven modules → 1. Removes `core/`, `debug/server/`, `debug/service/`, `plugin/debug/`, `ls/service/`. |
 | 4 | CQL compilation cache | v4.6.0 | v0.9.5 | Planned | Server only. Caches compiled ELM per library; invalidates on file save using a reverse dependency index. Prerequisite for #9. |
-| 5 | Execute CQL RPC refactor | v4.7.0 | v0.9.6 | Planned | Replaces CLI arg array with structured JSON request/response. Enables clean programmatic consumption. Design doc: `execute-cql-rpc-refactor.md`. |
-| 6 | Execute CQL optimization | v4.7.0 | v0.9.6 | Planned | Shared terminology repo + compile-once per batch. Eliminates redundant value set loading and library compilation. Stacked on #5. |
-| 7 | Cross-directory library search | v4.8.0 | v0.9.7 | Planned | Server only. Execute CQL now discovers CQL libraries across all workspace directories via `FederatedContentService`. |
-| 8 | Code navigation | v4.8.0 | v0.9.7 | Planned | Go-to-definition and document symbols. Extension adds `wordPattern` for quoted CQL identifiers. |
-| 9 | Find All References | v4.8.0 | v0.9.7 | Planned | Server only. Builds on the reverse dependency index from #4. Finds all CQL references to a definition across the workspace. |
-| 10 | CQL engine upgrade | v4.9.0 | v0.9.8 | Planned | Server only. Upgrades `clinical_quality_language` 4.2.0 → 4.5.0 and `cqf-fhir` 4.0.0 → 4.7. Enables trace-based debugging. Waiting on v4.7 release. |
-| 11 | CQL debugger | v4.9.0 | v0.9.8 | Planned | DAP debugger for step-through CQL evaluation. Extension adds launch config, debug adapter factory, and debug command. Stacked on #10. |
+| 5 | Execute CQL RPC refactor | v4.6.0 | v0.9.5 | Planned | Replaces CLI arg array with structured JSON request/response. Enables clean programmatic consumption. Design doc: `execute-cql-rpc-refactor.md`. |
+| 6 | Execute CQL optimization | v4.6.0 | v0.9.5 | Planned | Shared terminology repo + compile-once per batch. Eliminates redundant value set loading and library compilation. Stacked on #5. |
+| 7 | Cross-directory library search | v4.7.0 | v0.9.6 | Planned | Server only. Execute CQL now discovers CQL libraries across all workspace directories via `FederatedContentService`. |
+| 8 | Code navigation | v4.7.0 | v0.9.6 | Planned | Go-to-definition and document symbols. Extension adds `wordPattern` for quoted CQL identifiers. |
+| 9 | Find All References | v4.7.0 | v0.9.6 | Planned | Server only. Builds on the reverse dependency index from #4. Finds all CQL references to a definition across the workspace. |
+| 10 | CQL engine upgrade | v4.8.0 | v0.9.7 | Planned | Server only. Upgrades `clinical_quality_language` 4.2.0 → 4.5.0 and `cqf-fhir` 4.0.0 → 4.7. Enables trace-based debugging. Waiting on v4.7 release. |
+| 11 | CQL debugger | v4.8.0 | v0.9.7 | Planned | DAP debugger for step-through CQL evaluation. Extension adds launch config, debug adapter factory, and debug command. Stacked on #10. |
 | — | Official release | — | v0.10.0 | Planned | All pre-release features promoted to stable. |
