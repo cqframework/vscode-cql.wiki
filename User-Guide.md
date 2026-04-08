@@ -506,3 +506,123 @@ The most common error is `Error: spawn /undefined/bin/java ENOENT`, which indica
 | **jenv** | Add `jenv add ~/.jenv/plugins/java/set-java-home.zsh` (or `.bash`) to your shell profile. |
 | **asdf** | Ensure the Java plugin is set to export the environment variable: `echo "java_home_export = yes" >> ~/.asdfrc`. |
 | **mise** | Ensure `java_home = true` is set in your `.mise.toml` or your shell is correctly evaluating `mise activate`. |
+
+## Future Features
+
+### Test Case Parameters (coming v0.9.4)
+
+CQL libraries often declare parameters (e.g., `Measurement Period`) that must be supplied at evaluation time. The extension will support a three-tier parameter configuration system that lets you set parameter values globally, override them per library, and override them again per individual test case.
+
+#### Configuration File
+
+Parameters are defined in `input/tests/config.json` — the same file already used for [Test Case Exclusion](#test-case-exclusion). The extension provides full IntelliSense (auto-complete and validation) for this file via a bundled JSON Schema.
+
+#### Parameter Tiers (lowest → highest priority)
+
+| Tier | Key | Description |
+|------|-----|-------------|
+| `global` | — | Applies to every library and every test case |
+| `libraries` | library name | Overrides global for a specific library |
+| `testCases` | library name → patient UUID | Overrides global and library for one specific test case |
+
+When the same parameter name appears at multiple tiers, the highest-priority value wins.
+
+#### Example `config.json`
+
+```json
+{
+  "testCasesToExclude": [],
+  "parameters": {
+    "global": [
+      {
+        "name": "Measurement Period",
+        "type": "Interval<DateTime>",
+        "value": "Interval[@2024-01-01, @2024-12-31]"
+      }
+    ],
+    "libraries": {
+      "MyQualityMeasure": [
+        {
+          "name": "Product Line",
+          "type": "String",
+          "value": "HMO"
+        }
+      ]
+    },
+    "testCases": {
+      "MyQualityMeasure": {
+        "a1b2c3d4-e5f6-7890-abcd-ef1234567890": [
+          {
+            "name": "Product Line",
+            "type": "String",
+            "value": "Medicaid"
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+In this example:
+
+- All libraries receive `Measurement Period = Interval[@2024-01-01, @2024-12-31]`
+- `MyQualityMeasure` additionally receives `Product Line = HMO`
+- The specific test case `a1b2c3d4-...` overrides `Product Line` with `Medicaid`
+
+#### Parameter Entry Fields
+
+Each parameter entry requires three fields:
+
+| Field | Description |
+|-------|-------------|
+| `name` | Must match the CQL `parameter` declaration exactly (case-sensitive) |
+| `type` | One of the supported CQL types (see below) |
+| `value` | String representation of the value |
+
+#### Supported Types
+
+| `type` value | CQL type | Notes |
+|---|---|---|
+| `String` | `String` | Passed as-is |
+| `Integer` | `Integer` | Parsed to a whole number |
+| `Decimal` | `Decimal` | Parsed to a decimal number |
+| `Boolean` | `Boolean` | `true` or `false` (case-sensitive) |
+| `DateTime` | `DateTime` | CQL literal, e.g. `@2024-01-01T00:00:00.000Z` |
+| `Date` | `Date` | CQL literal, e.g. `@2024-01-01` |
+| `Time` | `Time` | CQL literal, e.g. `@T12:00:00` |
+| `Quantity` | `Quantity` | CQL literal, e.g. `5 'mg'` |
+| `Interval<DateTime>` | `Interval<DateTime>` | CQL literal, e.g. `Interval[@2024-01-01T00:00:00.000Z, @2025-01-01T00:00:00.000Z)` |
+| `Interval<Date>` | `Interval<Date>` | CQL literal, e.g. `Interval[@2024-01-01, @2025-01-01)` |
+
+> **Note:** All types are parsed and converted to their native CQL runtime types by the language server before being passed to the engine. If a value cannot be parsed (e.g. `"abc"` for an `Integer`, or a malformed interval literal), a warning is logged and the string value is passed through unchanged.
+
+#### Result Files and Default Parameters
+
+Each test case produces a `TestCaseResult-<patientId>.json` file in `input/tests/results/<LibraryName>/`. The file records which parameters were supplied via `config.json` and which fell back to the default value declared in the CQL library:
+
+```json
+{
+  "parameters": [
+    { "name": "Measurement Period", "type": "Interval<DateTime>", "value": "Interval[@2026-01-01T00:00:00.000Z, @2027-01-01T00:00:00.000Z)" }
+  ],
+  "defaultParameters": [],
+  "results": [...],
+  "errors": []
+}
+```
+
+- **`parameters`** — the resolved parameter values that were sent to the engine (merged from global → library → testCase tiers)
+- **`defaultParameters`** — names of parameters declared in the CQL library (with a `default` expression) that were **not** supplied via `config.json` and therefore used their CQL default value
+
+If a parameter appears in `defaultParameters`, you may want to add it to `config.json` to make the value explicit and version-controlled.
+
+#### Test Case Keys
+
+Test case keys in the `testCases` section are the **patient UUID directory names** found under `input/tests/<LibraryName>/`. For example, if your test case folder is:
+
+```text
+input/tests/MyQualityMeasure/a1b2c3d4-e5f6-7890-abcd-ef1234567890/
+```
+
+then the key is `a1b2c3d4-e5f6-7890-abcd-ef1234567890`.
