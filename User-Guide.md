@@ -130,100 +130,18 @@ The plugin will open a new editor with the ELM output using the selected format,
 
 This feature is useful mainly as a tool for helping understand what an engine is doing or when debugging an unexpected result or error.
 
-### Debugging CQL
-
-The plugin supports interactive step-through debugging of CQL libraries using the VS Code Debug Adapter Protocol (DAP). Breakpoints can be set on any expression definition, and the Variables panel shows the result of each expression as it is evaluated.
-
-#### Starting a Debug Session
-
-The quickest way to start debugging is via the **Debug CQL File** button (▷ with a bug icon) that appears in the editor title bar whenever a `.cql` file is open. Clicking it launches the debugger using the active file.
-
-Alternatively, press **F5** or use `Run > Start Debugging` to launch via a `launch.json` configuration (see below).
-
-#### Setting Breakpoints
-
-Click in the gutter (left margin of the editor) on any line containing an expression definition to set a breakpoint. The debugger will pause before evaluating that expression and display its result in the Variables panel.
-
-> **Note:** Breakpoints on non-expression lines (e.g., `library` declarations, `using` statements) are shown as unverified and are not hit during evaluation.
-
-#### Stepping
-
-The standard VS Code step controls are available:
-
-- **Continue (F5)** — resume evaluation to the next breakpoint
-- **Step Over (F10)** / **Step Into (F11)** / **Step Out (Shift+F11)** — all advance to the next breakpoint (CQL's functional evaluation model does not support sub-expression stepping)
-
-#### Debug Launch Configuration
-
-The debugger is configured via a `.vscode/launch.json` file in the workspace. When no `launch.json` exists, VS Code generates a default one the first time you press F5 or click the debug button.
-
-The required configuration looks like this:
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "type": "cql",
-      "request": "launch",
-      "name": "Evaluate CQL",
-      "libraryUri": "${fileDirname}",
-      "cqlFileUri": "${file}",
-      "libraryName": "${fileBasenameNoExtension}"
-    }
-  ]
-}
-```
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `libraryUri` | Yes | URI to the **directory** containing the `.cql` files (use `${fileDirname}`) |
-| `libraryName` | Yes | CQL library name — must match the `library` declaration in the file (use `${fileBasenameNoExtension}`) |
-| `cqlFileUri` | No | URI to the specific `.cql` file being debugged (use `${file}`; derived from `libraryUri`/`libraryName` if omitted) |
-| `fhirVersion` | No | FHIR version to use (default: `R4`) |
-| `terminologyUri` | No | URI to the directory containing FHIR ValueSet resources (defaults to `input/vocabulary/valueset`) |
-| `modelUri` | No | URI to the directory containing patient test data (defaults to `input/tests`) |
-| `context` | No | Evaluation context (default: `Patient`) |
-| `contextValue` | No | Patient ID to use as the evaluation context |
-
-> **Migrating an existing `launch.json`:** Configurations created before version 0.7.13 may have `"libraryUri": "${file}"` (pointing to the file rather than its directory). Update this to `"libraryUri": "${fileDirname}"` and add `"cqlFileUri": "${file}"` to ensure the debugger can correctly resolve library dependencies.
-
-#### Variables Panel
-
-When the debugger is paused at a breakpoint the Variables panel shows three scopes:
-
-| Scope | Content |
-| --- | --- |
-| Arguments | Parameter values passed to the current function (only shown when paused at a `define function`) |
-| Expressions | Results of all `define` expressions evaluated so far in this session |
-| Context | The evaluation context, e.g. `Patient = <patient-id>` |
-
-#### Known Limitations
-
-- **Step controls are coarse.** Continue (F5), Step Over (F10), Step Into (F11), and Step Out (Shift+F11) all advance to the next breakpoint. CQL's functional evaluation model does not support stepping into individual sub-expressions within a `define` body.
-- **Results are pre-computed.** The engine runs all expressions to completion before the replay begins, so the Variables panel always shows the final result of an expression. This matches what you would see from Execute CQL and is correct for the vast majority of cases.
-- **No live data editing.** Patient test data is loaded from disk at session start. To evaluate with different data, edit the FHIR resource files on disk and restart the debug session.
-- **Single-library scope.** Only expressions defined in the library being debugged appear as breakpointable. Expressions in included libraries are evaluated but cannot be paused on.
-- **No conditional breakpoints.** All breakpoints pause unconditionally regardless of any condition entered in VS Code's breakpoint editor.
-
-#### Test Data Requirements
-
-The CQL debugger evaluates expressions against patient test data. At least one test case folder (a patient directory under `input/tests/<LibraryName>/`) must exist for the debug session to produce results. If no test data is found, expressions will evaluate to `null`.
-
-See [CQL Project Structure](#cql-project-structure) and [Adding Test Data](#adding-test-data) for details on how to set up test cases.
-
 ### CQL Project Structure
 
 The translation and execution capabilities in the plugin expect CQL files to be in the following directories, by convention:
 
 ```bash
-input/cql
-input/tests
-input/tests/<cql-library-name>
-input/tests/<cql-library-name>/<patient-id>
-input/tests/<cql-library-name>/<patient-id>/<resource-type-name>/<resource files> // flexible structure
-input/vocabulary/codesystem
-input/vocabulary/valueset
+<PROJECT>/input/cql
+<PROJECT>/input/tests
+<PROJECT>/input/tests/<cql-library-name>
+<PROJECT>/input/tests/<cql-library-name>/<patient-id>
+<PROJECT>/input/tests/<cql-library-name>/<patient-id>/<resource-type-name>/<resource files> // flexible structure
+<PROJECT>/input/vocabulary/codesystem
+<PROJECT>/input/vocabulary/valueset
 ```
 
 Within the tests folder, there is a folder for each CQL library, by name (note that the name of the file _must_ match the name of the library in order for the evaluator to properly execute the CQL).
@@ -394,9 +312,9 @@ If the value set is a simple extensional value set (i.e. it is defined only in t
 }
 ```
 
-Because of this possibility, best practice is to use ValueSet resources that have an `expansion` element already computed, rather than relying on the plugin to perform the computation. In addition, any ValueSets that are more complex than simple extensional definitions will not be able to be expanded by the plugin and must have an expansion element present in order to be used.
+Best practice is to use ValueSet resources which have an `expansion` element already computed, rather than relying on the plugin to perform the computation. ValueSets which are more complex than simple extensional definitions will not be expanded by the plugin and must have an expansion element present in order to be used.
 
-> NOTE: Because the structure of CQL projects is an extension to the FHIR IG publisher project structure, it is best practice to use an `external` sub-folder to contain value sets that are copied from other locations and not actually defined as part of the content IG. Future enhancements to the plugin will be able to make use of value sets distributed in dependent IGs, but for now, all terminology dependencies need to be copied locally in order for the plugin to make use of them.
+The structure of CQL projects is an extension to the FHIR IG publisher project structure, it is best practice to use an `external` sub-folder to contain value sets that are copied from other locations and not actually defined as part of the content IG. Future enhancements to the plugin will be able to make use of value sets distributed in dependent IGs, but for now, all terminology dependencies need to be copied locally in order for the plugin to make use of them.
 
 Once you have added any required terminology, use the same process above for committing those changes back to the repository.
 
@@ -408,9 +326,9 @@ The evaluation log lists the directory that the plugin is using to find test dat
 
 ```bash
 Executing CQL...
-CQL path: c:\Users\Bryn\Documents\Src\Github\CQFramework\cqf-ccc\input\cql
-Data path: c:\Users\Bryn\Documents\Src\Github\CQFramework\cqf-ccc\input\tests\library\ColorectalCancerElements
-Terminology path: c:\Users\Bryn\Documents\Src\Github\CQFramework\cqf-ccc\input\vocabulary\valueset
+CQL path: <PROJECT>\input\cql
+Data path: <PROJECT>\input\tests\library\ColorectalCancerElements
+Terminology path: <PROJECT>\cqf-ccc\input\vocabulary\valueset
 ```
 
 The plugin supports defining any number of Test Cases, where each test case is a separate folder in the test folder. In this case, the plugin finds two folders:
@@ -501,7 +419,7 @@ the call graph, and the CQL debugger — see the [UAT Script](UAT-Script).
 The most common error is `Error: spawn /undefined/bin/java ENOENT`, which indicates that `JAVA_HOME` is not set or accessible to the extension.
 
 | Manager | Setup Instructions |
-| :--- | :--- |
+| - | - |
 | **SDKMAN!** | Usually manages `JAVA_HOME` automatically. Ensure you have run `sdk use java <version>`. |
 | **jenv** | Add `jenv add ~/.jenv/plugins/java/set-java-home.zsh` (or `.bash`) to your shell profile. |
 | **asdf** | Ensure the Java plugin is set to export the environment variable: `echo "java_home_export = yes" >> ~/.asdfrc`. |
@@ -520,7 +438,7 @@ Parameters are defined in `input/tests/config.json` — the same file already us
 #### Parameter Tiers (lowest → highest priority)
 
 | Tier | Key | Description |
-|------|-----|-------------|
+| - | - | - |
 | `global` | — | Applies to every library and every test case |
 | `libraries` | library name | Overrides global for a specific library |
 | `testCases` | library name → patient UUID | Overrides global and library for one specific test case |
@@ -531,51 +449,22 @@ When the same parameter name appears at multiple tiers, the highest-priority val
 
 ```json
 {
-  "testCasesToExclude": [],
-  "parameters": {
-    "global": [
-      {
-        "name": "Measurement Period",
-        "type": "Interval<DateTime>",
-        "value": "Interval[@2024-01-01, @2024-12-31]"
-      }
-    ],
-    "libraries": {
-      "MyQualityMeasure": [
-        {
-          "name": "Product Line",
-          "type": "String",
-          "value": "HMO"
-        }
-      ]
-    },
-    "testCases": {
-      "MyQualityMeasure": {
-        "a1b2c3d4-e5f6-7890-abcd-ef1234567890": [
-          {
-            "name": "Product Line",
-            "type": "String",
-            "value": "Medicaid"
-          }
-        ]
-      }
-    }
-  }
+  "testCasesToExclude": []
 }
 ```
 
 In this example:
 
-- All libraries receive `Measurement Period = Interval[@2024-01-01, @2024-12-31]`
-- `MyQualityMeasure` additionally receives `Product Line = HMO`
-- The specific test case `a1b2c3d4-...` overrides `Product Line` with `Medicaid`
+* All libraries receive `Measurement Period = Interval[@2024-01-01, @2024-12-31]`
+* `MyQualityMeasure` additionally receives `Product Line = HMO`
+* The specific test case `a1b2c3d4-...` overrides `Product Line` with `Medicaid`
 
 #### Parameter Entry Fields
 
 Each parameter entry requires three fields:
 
 | Field | Description |
-|-------|-------------|
+| - | - |
 | `name` | Must match the CQL `parameter` declaration exactly (case-sensitive) |
 | `type` | One of the supported CQL types (see below) |
 | `value` | String representation of the value |
@@ -583,7 +472,7 @@ Each parameter entry requires three fields:
 #### Supported Types
 
 | `type` value | CQL type | Notes |
-|---|---|---|
+| - | - | - |
 | `String` | `String` | Passed as-is |
 | `Integer` | `Integer` | Parsed to a whole number |
 | `Decimal` | `Decimal` | Parsed to a decimal number |
@@ -616,7 +505,7 @@ Each test case produces a `TestCaseResult-<patientId>.json` file in `input/tests
 `parameters` is a single unified list covering all parameters for the evaluation. Use the `source` field to understand where each value came from:
 
 | `source` | Meaning |
-| --- | --- |
+| - | - |
 | `"config-global"` | Supplied in the top-level `global` array of `config.json` |
 | `"config-library"` | Supplied in `libraries.<LibraryName>` of `config.json` |
 | `"config-test-case"` | Supplied in `testCases.<LibraryName>.<patientUUID>` (highest priority) |
@@ -635,3 +524,85 @@ input/tests/MyQualityMeasure/a1b2c3d4-e5f6-7890-abcd-ef1234567890/
 ```
 
 then the key is `a1b2c3d4-e5f6-7890-abcd-ef1234567890`.
+
+### Debugging CQL (coming v0.9.6)
+
+The plugin supports interactive step-through debugging of CQL libraries using the VS Code Debug Adapter Protocol (DAP). Breakpoints can be set on any expression definition, and the Variables panel shows the result of each expression as it is evaluated.
+
+#### Starting a Debug Session
+
+The quickest way to start debugging is via the **Debug CQL File** button (▷ with a bug icon) that appears in the editor title bar whenever a `.cql` file is open. Clicking it launches the debugger using the active file.
+
+Alternatively, press **F5** or use `Run > Start Debugging` to launch via a `launch.json` configuration (see below).
+
+#### Setting Breakpoints
+
+Click in the gutter (left margin of the editor) on any line containing an expression definition to set a breakpoint. The debugger will pause before evaluating that expression and display its result in the Variables panel.
+
+> **Note:** Breakpoints on non-expression lines (e.g., `library` declarations, `using` statements) are shown as unverified and are not hit during evaluation.
+
+#### Stepping
+
+The standard VS Code step controls are available:
+
+* **Continue (F5)** — resume evaluation to the next breakpoint
+* **Step Over (F10)** / **Step Into (F11)** / **Step Out (Shift+F11)** — all advance to the next breakpoint (CQL's functional evaluation model does not support sub-expression stepping)
+
+#### Debug Launch Configuration
+
+The debugger is configured via a `.vscode/launch.json` file in the workspace. When no `launch.json` exists, VS Code generates a default one the first time you press F5 or click the debug button.
+
+The required configuration looks like this:
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "cql",
+      "request": "launch",
+      "name": "Evaluate CQL",
+      "libraryUri": "${fileDirname}",
+      "cqlFileUri": "${file}",
+      "libraryName": "${fileBasenameNoExtension}"
+    }
+  ]
+}
+```
+
+| Field | Required | Description |
+| - | - | - |
+| `libraryUri` | Yes | URI to the **directory** containing the `.cql` files (use `${fileDirname}`) |
+| `libraryName` | Yes | CQL library name — must match the `library` declaration in the file (use `${fileBasenameNoExtension}`) |
+| `cqlFileUri` | No | URI to the specific `.cql` file being debugged (use `${file}`; derived from `libraryUri`/`libraryName` if omitted) |
+| `fhirVersion` | No | FHIR version to use (default: `R4`) |
+| `terminologyUri` | No | URI to the directory containing FHIR ValueSet resources (defaults to `input/vocabulary/valueset`) |
+| `modelUri` | No | URI to the directory containing patient test data (defaults to `input/tests`) |
+| `context` | No | Evaluation context (default: `Patient`) |
+| `contextValue` | No | Patient ID to use as the evaluation context |
+
+> **Migrating an existing `launch.json`:** Configurations created before version 0.7.13 may have `"libraryUri": "${file}"` (pointing to the file rather than its directory). Update this to `"libraryUri": "${fileDirname}"` and add `"cqlFileUri": "${file}"` to ensure the debugger can correctly resolve library dependencies.
+
+#### Variables Panel
+
+When the debugger is paused at a breakpoint the Variables panel shows three scopes:
+
+| Scope | Content |
+| - | - |
+| Arguments | Parameter values passed to the current function (only shown when paused at a `define function`) |
+| Expressions | Results of all `define` expressions evaluated so far in this session |
+| Context | The evaluation context, e.g. `Patient = <patient-id>` |
+
+#### Known Limitations
+
+* **Step controls are coarse.** Continue (F5), Step Over (F10), Step Into (F11), and Step Out (Shift+F11) all advance to the next breakpoint. CQL's functional evaluation model does not support stepping into individual sub-expressions within a `define` body.
+* **Results are pre-computed.** The engine runs all expressions to completion before the replay begins, so the Variables panel always shows the final result of an expression. This matches what you would see from Execute CQL and is correct for the vast majority of cases.
+* **No live data editing.** Patient test data is loaded from disk at session start. To evaluate with different data, edit the FHIR resource files on disk and restart the debug session.
+* **Single-library scope.** Only expressions defined in the library being debugged appear as breakpointable. Expressions in included libraries are evaluated but cannot be paused on.
+* **No conditional breakpoints.** All breakpoints pause unconditionally regardless of any condition entered in VS Code's breakpoint editor.
+
+#### Test Data Requirements
+
+The CQL debugger evaluates expressions against patient test data. At least one test case folder (a patient directory under `input/tests/<LibraryName>/`) must exist for the debug session to produce results. If no test data is found, expressions will evaluate to `null`.
+
+See [CQL Project Structure](#cql-project-structure) and [Adding Test Data](#adding-test-data) for details on how to set up test cases.
