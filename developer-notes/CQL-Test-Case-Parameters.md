@@ -44,10 +44,13 @@ global → library → testCase   (highest priority wins, last-write-wins by nam
 ### Data Model (`model/parameters.ts`)
 
 ```typescript
+export type ParameterSource = 'config-global' | 'config-library' | 'config-test-case';
+
 export interface ParameterEntry {
-  name: string;   // CQL parameter name — case-sensitive, must match the `parameter` declaration
-  type: string;   // One of the 10 supported CQL types (enforced by JSON Schema enum)
-  value: string;  // Always a string on the wire; server coerces to native runtime type
+  name: string;           // CQL parameter name — case-sensitive, must match the `parameter` declaration
+  type: string;           // One of the 10 supported CQL types (enforced by JSON Schema enum)
+  value: string;          // Always a string on the wire; server coerces to native runtime type
+  source?: ParameterSource; // Populated on output only — absent in raw config.json entries
 }
 
 export interface CqlParametersConfig {
@@ -81,9 +84,13 @@ export function resolveParameters(
   libraryName: string,
   patientId: string | undefined,
 ): ParameterEntry[] {
-  const global  = config.global ?? [];
-  const library = config.libraries?.[libraryName] ?? [];
-  const testCase = patientId ? (config.testCases?.[libraryName]?.[patientId] ?? []) : [];
+  const tag = (entries: ParameterEntry[], source: ParameterSource): ParameterEntry[] =>
+    entries.map(p => ({ ...p, source }));
+  const global   = tag(config.global ?? [], 'config-global');
+  const library  = tag(config.libraries?.[libraryName] ?? [], 'config-library');
+  const testCase = patientId
+    ? tag(config.testCases?.[libraryName]?.[patientId] ?? [], 'config-test-case')
+    : [];
   return mergeParameters(global, library, testCase);
 }
 ```
@@ -158,10 +165,16 @@ data class LibraryRequest(
     val parameters: List<ParameterRequest>,
 )
 
+data class DefaultParameterResult(
+    val name: String,                       // CQL parameter name
+    val value: String,                      // string representation of the resolved runtime value
+    val source: String = "default",         // always "default" — mirrors config-sourced parameter shape
+)
+
 data class LibraryResult(
     val libraryName: String,
     val expressions: List<ExpressionResult>,
-    val usedDefaultParameters: List<String> = emptyList(),
+    val usedDefaultParameters: List<DefaultParameterResult> = emptyList(),
 )
 ```
 
@@ -199,15 +212,21 @@ then surfaces the error as an `ExpressionResult("Error", ...)` entry.
 
 ### Detecting Default Parameters
 
-After `engine.evaluate()`, the compiled library is already in the `LibraryManager` cache.
-`resolveLibrary(identifier)` is called (cache hit, no recompilation) to inspect `ParameterDef`
-entries:
+After `engine.evaluate()`, the compiled library is in the `sharedLibraryCache`. The cache is
+looked up **by name only** (not by versioned identifier) because the engine stores the compiled
+library under the library's own versioned `VersionedIdentifier` (e.g. `id="MyLib", version="1.0.0"`).
+Calling `resolveLibrary(unversionedIdentifier)` would miss the cache for any library that declares
+a `version` string, potentially triggering an unnecessary recompile and silently returning
+`emptyList()` via the `try/catch`.
 
 ```kotlin
-val usedDefaultParameters: List<String> = try {
-    engine.environment.libraryManager!!
-        .resolveLibrary(identifier)
-        .library
+val compiledLib = libraryCache.entries
+    .firstOrNull { it.key.id == identifier.id }
+    ?.value
+
+val usedDefaultParameters: List<DefaultParameterResult> = try {
+    compiledLib
+        ?.library
         ?.parameters
         ?.def
         ?.filter { paramDef ->
@@ -215,7 +234,14 @@ val usedDefaultParameters: List<String> = try {
                 paramDef.default != null &&          // CQL declares a default expression
                 !coercedParams.containsKey(paramDef.name)  // not supplied via config
         }
-        ?.map { it.name!! }
+        ?.map { paramDef ->
+            // After engine.evaluate(), ParameterRefEvaluator caches resolved default values
+            // in engine.state.parameters under the key "${libraryId}.${paramName}".
+            val resolvedValue =
+                engine.state.parameters["${identifier.id}.${paramDef.name}"]
+                    ?: engine.state.parameters[paramDef.name]
+            DefaultParameterResult(paramDef.name!!, tempConvert(resolvedValue))
+        }
         ?: emptyList()
 } catch (e: Exception) {
     log.debug("Could not inspect default parameters: ${e.message}")
@@ -226,6 +252,11 @@ val usedDefaultParameters: List<String> = try {
 `ParameterDef.default` is non-null when the CQL library declares a `default` clause. Parameters
 with no default that were also omitted from config evaluate to `null` — they do not appear in
 `usedDefaultParameters` because there is no default expression to fall back to.
+
+The resolved value is read from `engine.state.parameters` — `ParameterRefEvaluator` caches
+evaluated default values there under the key `"${libraryId}.${paramName}"` on first access.
+`tempConvert()` serialises the runtime JVM object (e.g. `CqlInterval`, `CqlDateTime`) to a
+human-readable string using the same logic as expression results.
 
 ### Engine Invocation
 
@@ -292,29 +323,39 @@ CqlWorkspaceService.executeCommand()            [Kotlin — ls/server]
 
 writeIndividualResultFiles()                    [commands/execute-cql.ts]
   for each testCase:
-    resolveParameters(config, libraryName, testCase.name)   → parameters: ParameterEntry[]
-    libraryResult.usedDefaultParameters                     → defaultParameters: string[]
+    resolveParameters(config, libraryName, testCase.name)   → ParameterEntry[] (source tagged)
+    libraryResult.usedDefaultParameters                     → DefaultParameterResult[] (source="default")
+    combined → parameters: ResultParameterEntry[]           [config entries first, defaults appended]
   → TestCaseResult-<patientId>.json
 ```
 
 ## Result File Shape
 
 ```typescript
+// Written to result files — combines config-supplied and CQL-default parameters in one list.
+// `type` is absent for source="default" entries (not returned by the engine).
+interface ResultParameterEntry {
+  name: string;
+  type?: string;
+  value: string;
+  source: 'config-global' | 'config-library' | 'config-test-case' | 'default';
+}
+
 interface TestCaseResult {
   executedAt: string;
   libraryName: string;
   testCaseName: string | null;
   testCaseDescription: string | null;
-  parameters: ParameterEntry[];   // resolved from config.json (all three tiers merged)
-  defaultParameters: string[];    // names of CQL-declared params that used their CQL default
+  /** All parameters — config-supplied and CQL-declared defaults — in a single list. Differentiate by source. */
+  parameters: ResultParameterEntry[];
   results: ExpressionResult[];
   errors: string[];
 }
 ```
 
-`parameters` and `defaultParameters` together give a complete picture of parameter state for the
-run: everything explicitly configured appears in `parameters`; anything that fell back to a CQL
-`default` clause appears by name in `defaultParameters`.
+`parameters` gives a complete picture of parameter state: config-supplied entries appear first
+(source: `config-global`, `config-library`, or `config-test-case`), followed by any CQL-declared
+parameters that fell back to their `default` expression (source: `default`, no `type` field).
 
 ## Testing
 
@@ -322,5 +363,5 @@ run: everything explicitly configured appears in `parameters`; anything that fel
 | --- | --- |
 | `vscode-cql/src/__test__/suite/helpers/parametersHelper.test.ts` | `mergeParameters` (priority order, deduplication), `resolveParameters` (all tier combinations, empty config) |
 | `vscode-cql/src/__test__/suite/cql-service/cqlService.executeCql.test.ts` | `buildRequest` wires resolved parameters into each `LibraryRequest` |
-| `vscode-cql/src/__test__/suite/commands/execute-cql.test.ts` | `loadTestConfig` parses `parameters` field; `writeIndividualResultFiles` populates `parameters` and `defaultParameters` correctly |
-| `cql-language-server/.../command/ExecuteCqlCommandContributionTest.kt` | `Interval<DateTime>` coerced to native type; supplied param absent from `usedDefaultParameters`; unsupplied param present in `usedDefaultParameters`; malformed literal falls back gracefully |
+| `vscode-cql/src/__test__/suite/commands/execute-cql.test.ts` | `loadTestConfig` parses `parameters` field; `writeIndividualResultFiles` combines config and default params into a single `parameters` list with correct `source` values |
+| `cql-language-server/.../command/ExecuteCqlCommandContributionTest.kt` | `Interval<DateTime>` coerced to native type; supplied param absent from `usedDefaultParameters`; unsupplied param present in `usedDefaultParameters`; malformed literal falls back gracefully; unrelated config param does not suppress default detection (version-mismatch regression) |

@@ -604,16 +604,25 @@ Each test case produces a `TestCaseResult-<patientId>.json` file in `input/tests
 ```json
 {
   "parameters": [
-    { "name": "Measurement Period", "type": "Interval<DateTime>", "value": "Interval[@2026-01-01T00:00:00.000Z, @2027-01-01T00:00:00.000Z)" }
+    { "name": "Measurement Period", "type": "Interval<DateTime>", "value": "Interval[@2026-01-01T00:00:00.000Z, @2027-01-01T00:00:00.000Z)", "source": "config-global" },
+    { "name": "Product Line", "type": "String", "value": "HMO", "source": "config-library" },
+    { "name": "Some Default Param", "value": "42", "source": "default" }
   ],
-  "defaultParameters": [],
   "results": [...],
   "errors": []
 }
 ```
 
-- **`parameters`** — the resolved parameter values that were sent to the engine (merged from global → library → testCase tiers)
-- **`defaultParameters`** — names of parameters declared in the CQL library (with a `default` expression) that were **not** supplied via `config.json` and therefore used their CQL default value
+`parameters` is a single unified list covering all parameters for the evaluation. Use the `source` field to understand where each value came from:
+
+| `source` | Meaning |
+| --- | --- |
+| `"config-global"` | Supplied in the top-level `global` array of `config.json` |
+| `"config-library"` | Supplied in `libraries.<LibraryName>` of `config.json` |
+| `"config-test-case"` | Supplied in `testCases.<LibraryName>.<patientUUID>` (highest priority) |
+| `"default"` | Not in `config.json` — fell back to the CQL-declared `default` expression |
+
+Config-supplied entries appear first; CQL-default entries are appended. Default entries have no `type` field (the CQL type is not returned by the engine).
 
 If a parameter appears in `defaultParameters`, you may want to add it to `config.json` to make the value explicit and version-controlled.
 
