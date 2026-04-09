@@ -447,9 +447,35 @@ When the same parameter name appears at multiple tiers, the highest-priority val
 
 #### Example `config.json`
 
-```json
+```jsonc
 {
-  "testCasesToExclude": []
+  "testCasesToExclude": [],
+  "parameters": [
+    { 
+      "name": "Measurement Period",
+      "type": "Interval<DateTime>",
+      "value": "Interval[@2024-01-01, @2024-12-31]"
+    },
+    {
+      "library": "MyQualityMeasure",
+      "parameters": [
+        { 
+          "name": "Product Line",
+          "type": "String",
+          "value": "HMO"
+        }
+      ],
+      "testCases": {
+        "a1b2c3d4-e5f6-7890-abcd-ef1234567890": [
+          { 
+            "name": "Product Line",
+            "type": "String", 
+            "value": "Medicaid"
+          }
+        ]
+      }
+    }
+  ]
 }
 ```
 
