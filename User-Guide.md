@@ -551,6 +551,83 @@ input/tests/MyQualityMeasure/a1b2c3d4-e5f6-7890-abcd-ef1234567890/
 
 then the key is `a1b2c3d4-e5f6-7890-abcd-ef1234567890`.
 
+### Execution Result Formats
+
+CQL execution can produce results in two formats: **individual** (default) and **flat**. The format is selected by the `cql.execute.resultFormat` VS Code setting (workspace or user scope), and can also be overridden per-project in `config.json`.
+
+#### Individual Format (default)
+
+Each test case produces a separate JSON file written to:
+
+```text
+input/tests/results/<LibraryName>/TestCaseResult-<patientId>.json
+```
+
+This format is well suited for programmatic consumption and for tracking per-test-case results over time, since each file is independently diff-able and can be committed to source control.
+
+When executing a single test case, the result file opens automatically in the editor. When executing multiple test cases at once, a notification appears after all files are written.
+
+Example result file:
+
+```json
+{
+  "executedAt": "2026-04-09T14:22:00.000Z",
+  "libraryName": "MyQualityMeasure",
+  "testCaseName": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "testCaseDescription": "Patient meets denominator criteria",
+  "parameters": [
+    { "name": "Measurement Period", "type": "Interval<DateTime>", "value": "Interval[@2024-01-01, @2024-12-31]", "source": "config-global" }
+  ],
+  "results": [
+    { "name": "Initial Population", "value": "true" },
+    { "name": "Denominator", "value": "true" },
+    { "name": "Numerator", "value": "false" }
+  ],
+  "errors": []
+}
+```
+
+| Field | Description |
+| - | - |
+| `executedAt` | ISO 8601 timestamp of when execution started |
+| `libraryName` | Name of the CQL library |
+| `testCaseName` | Patient UUID (folder name), or `null` when no test data was found |
+| `testCaseDescription` | The `cqfm-testCaseDescription` from the MeasureReport, if present |
+| `parameters` | All parameters for this evaluation — see [Test Case Parameters](#test-case-parameters-coming-v094) for the `source` field values |
+| `results` | One entry per top-level `define` expression (excluding `Error`) |
+| `errors` | Any `Error`-named expression values from the evaluation |
+
+#### Flat Format
+
+All test cases for a library are written to a single text file:
+
+```text
+input/tests/results/<LibraryName>.txt
+```
+
+The file opens automatically in the editor after each run. This format matches the output style from earlier versions of the extension and is useful for quick, human-readable inspection.
+
+#### Configuring the Format
+
+Set the format globally in VS Code settings:
+
+```json
+{
+  "cql.execute.resultFormat": "individual"
+}
+```
+
+Override it per project in `input/tests/config.json`:
+
+```jsonc
+{
+  "testCasesToExclude": [],
+  "resultFormat": "flat"
+}
+```
+
+The `config.json` setting takes precedence over the VS Code setting. When running multiple libraries via the Command Palette (`CQL: Execute - Select Libraries`), the `individual` format is always used regardless of either setting.
+
 ### Debugging CQL (coming v0.9.6)
 
 The plugin supports interactive step-through debugging of CQL libraries using the VS Code Debug Adapter Protocol (DAP). Breakpoints can be set on any expression definition, and the Variables panel shows the result of each expression as it is evaluated.
