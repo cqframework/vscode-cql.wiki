@@ -110,6 +110,87 @@ After launching the dev host:
 - Trigger **Execute CQL**, **View ELM**, and **View Call Graph** via the Command Palette.
 - Confirm go-to-definition (F12) and document symbols (Ctrl+Shift+O) resolve correctly.
 
+## Extension Packaging
+
+The extension uses **esbuild** to bundle all TypeScript source into a single
+`dist/extension.js` at build time. This replaces the previous approach of compiling with
+`tsc` and shipping the full `node_modules/` tree.
+
+### Why esbuild / Tree-Shaking
+
+esbuild statically analyzes every `import`/`require()` reachable from `src/extension.ts`
+and inlines only the code that is actually used. Exports that nothing imports — including
+large swaths of transitive dependencies — are dropped entirely from the output. This is
+called **tree-shaking**.
+
+The practical effect: `node_modules/` does not need to be included in the VSIX at all,
+because every dependency has already been baked into `dist/extension.js` at build time.
+This drops the packaged extension from ~377 MB (plain `tsc` + `node_modules`) down to
+approximately 1–2 MB.
+
+### Build Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `npm run compile` | Dev build — fast, includes source maps, no minification |
+| `npm run watch` | Incremental rebuild on every file change (use during F5 dev loop) |
+| `npm run package:local` | Fat VSIX for internal distribution — see below |
+
+The underlying `esbuild.js` script accepts two flags that the npm scripts pass through:
+
+- `--production` — enables minification and disables source maps
+- `--watch` — enables incremental rebuild mode
+
+`vscode:prepublish` (`node esbuild.js --production`) runs automatically when
+`vsce package` or `vsce publish` is invoked — no manual step needed.
+
+### Standard Marketplace Build
+
+For publishing to the VS Code Marketplace, follow the release process described in the
+[Versioning](#versioning) section. `vsce publish` calls `vscode:prepublish` automatically,
+which produces the lean (~1–2 MB) minified bundle. The language server JAR is **not**
+included — it is downloaded from Maven Central on first activation.
+
+### Local (Internal) Distribution Build
+
+To share the extension with internal users before a marketplace release, use:
+
+```sh
+npm run package:local
+```
+
+This runs three steps in sequence:
+
+1. **Production build** — runs `node esbuild.js --production`
+2. **Download the language server JAR** — `scripts/download-jar.js` reads the Maven
+   coordinates from `package.json` and fetches the JAR from Maven Central into
+   `dist/java-support/jars/`. Skipped if the correct JAR version is already present.
+3. **Package the VSIX** — runs `vsce package --ignoreFile .vscodeignore.local`, which
+   does not exclude the jars directory, so the JAR is bundled into the VSIX.
+
+The resulting VSIX is approximately 200 MB (the JAR dominates). Recipients install it
+directly:
+
+```sh
+code --install-extension cql-<version>.vsix
+```
+
+> **Internal use only.** The `package:local` VSIX is intended for sharing with internal
+> users only — do not publish it to the VS Code Marketplace. The marketplace flow uses
+> `vsce publish`, which produces the lean bundle with on-demand JAR download.
+
+### `.vscodeignore` vs `.vscodeignore.local`
+
+Two ignore files control what gets packed into the VSIX:
+
+| File | Used by | `dist/java-support/jars` |
+| --- | --- | --- |
+| `.vscodeignore` | `vsce package` / `vsce publish` | **excluded** — JAR downloaded at runtime |
+| `.vscodeignore.local` | `npm run package:local` | **included** — JAR bundled in VSIX |
+
+In both cases `node_modules/`, `src/`, `.github/`, `.claude/`, and build tooling are
+excluded from the VSIX.
+
 ## Versioning
 
 Versioning is critical to both the VSCode extension and CQL Language Server. Deployment systems for both projects have well defined rules on verisoning. Publishing will fail if the versioning rules are not followed.
