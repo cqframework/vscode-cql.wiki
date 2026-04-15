@@ -628,6 +628,110 @@ Override it per project in `input/tests/config.json`:
 
 The `config.json` setting takes precedence over the VS Code setting. When running multiple libraries via the Command Palette (`CQL: Execute - Select Libraries`), the `individual` format is always used regardless of either setting.
 
+### Library Resolution (coming v0.9.4)
+
+When the language server compiles a CQL file it must resolve every `include` statement to an
+actual `.cql` file. This section explains how that resolution works and how you can configure
+it per project.
+
+#### How Library Search Works
+
+The language server searches for included libraries in priority order:
+
+1. **Local `.cql` files** — files on disk in your project (highest priority)
+2. **npm packages** — libraries distributed via FHIR IG npm packages in `~/.fhir/packages`
+3. **Bundled FHIRHelpers** — built-in copies of `FHIRHelpers` at selected versions (lowest priority)
+
+For local file search, the language server performs a **breadth-first search (BFS)** starting
+from the directory of the requesting library. It searches shallower directories before deeper
+ones, so a file in `input/cql/` beats a file in `input/cql/subfolder/`.
+
+**Tier 1** — the directory of the requesting library itself.
+
+**Tier 2** — the project's `input/cql/` root (always enabled; skipped if tier 1 already is
+`input/cql/`). This means a library in `input/cql/measures/` can include a shared library
+stored at `input/cql/FHIRHelpers-4.0.1.cql` without any configuration.
+
+#### Version Matching
+
+Configure how the language server matches versions in filenames using `libraryResolution`
+in `input/tests/config.jsonc`:
+
+| Mode | Behavior |
+| --- | --- |
+| `patch-flexible` (default) | Same major.minor required; accepts any patch version >= the requested patch. `FHIRHelpers-4.0.1.cql` satisfies `include FHIRHelpers version '4.0.0'`. |
+| `strict` | Exact match only. `FHIRHelpers-4.0.1.cql` does **not** satisfy `version '4.0.0'`. |
+
+```jsonc
+{
+  "libraryResolution": "strict"
+}
+```
+
+#### Cross-Project Resolution via Namespace-Qualified Includes
+
+The recommended way to share libraries across projects in a multi-project workspace is
+**namespace-qualified includes**. The namespace is the package ID from the project's `ig.ini`:
+
+```cql
+include com.smiledigitalhealth.common.helper100 version '1.0.000'
+```
+
+The language server reads each workspace project's `ig.ini` at startup, extracts the
+`packageId` (e.g. `com.smiledigitalhealth.common`) and canonical URL, and registers them as
+CQL namespaces. When a namespace-qualified include arrives, the language server routes it
+directly to the matching project's `input/cql/` without searching other tiers.
+
+> **Requirement:** A project must have an `ig.ini` file to participate in cross-project
+> resolution. Projects without `ig.ini` are invisible to other projects.
+
+#### Enabling Unqualified Cross-Project Search (Opt-In)
+
+By default, unqualified includes (e.g. `include FHIRHelpers`) are only searched within the
+requesting project (tiers 1 and 2). Cross-project search for unqualified includes is
+**disabled by default** to avoid accidental resolution from a sibling project when the
+intended source is an npm package.
+
+To enable it:
+
+```jsonc
+{
+  "unqualifiedCrossProjectSearch": true
+}
+```
+
+When enabled, the search expands to tier 3: other workspace projects' `input/cql/` directories
+(projects with `ig.ini` only). Control the search order and exclusions:
+
+```jsonc
+{
+  "unqualifiedCrossProjectSearch": true,
+  "projectSearchOrder": ["shared-libs", "common-terminology"],
+  "projectSearchExclude": ["reference-only"]
+}
+```
+
+* `projectSearchOrder` — workspace folder names to search first; unlisted projects are searched
+  alphabetically after listed ones.
+* `projectSearchExclude` — workspace folder names to skip entirely (e.g. reference-only projects
+  that should not contribute libraries).
+
+#### Complete Configuration Example
+
+All library resolution keys in `input/tests/config.jsonc`:
+
+```jsonc
+{
+  // Test case exclusions and parameters (existing keys) ...
+
+  // Library resolution (new in v0.9.4)
+  "libraryResolution": "patch-flexible",     // "strict" | "patch-flexible" (default)
+  "unqualifiedCrossProjectSearch": false,    // true to enable tier 3 search (default: false)
+  "projectSearchOrder": ["shared-libs"],     // workspace folder names; unlisted → alphabetical
+  "projectSearchExclude": ["ref-only"]       // excluded from tier 3 cross-project search
+}
+```
+
 ### Debugging CQL (coming v0.9.6)
 
 The plugin supports interactive step-through debugging of CQL libraries using the VS Code Debug Adapter Protocol (DAP). Breakpoints can be set on any expression definition, and the Variables panel shows the result of each expression as it is evaluated.
