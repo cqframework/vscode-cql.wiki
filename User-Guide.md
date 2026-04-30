@@ -425,9 +425,7 @@ The most common error is `Error: spawn /undefined/bin/java ENOENT`, which indica
 | **asdf** | Ensure the Java plugin is set to export the environment variable: `echo "java_home_export = yes" >> ~/.asdfrc`. |
 | **mise** | Ensure `java_home = true` is set in your `.mise.toml` or your shell is correctly evaluating `mise activate`. |
 
-## Future Features
-
-### Test Case Parameters (coming v0.9.4)
+### Test Case Parameters (v0.9.3)
 
 CQL libraries often declare parameters (e.g., `Measurement Period`) that must be supplied at evaluation time. The extension will support a three-tier parameter configuration system that lets you set parameter values globally, override them per library, and override them again per individual test case.
 
@@ -551,7 +549,7 @@ input/tests/MyQualityMeasure/a1b2c3d4-e5f6-7890-abcd-ef1234567890/
 
 then the key is `a1b2c3d4-e5f6-7890-abcd-ef1234567890`.
 
-### Execution Result Formats
+### Execution Result Formats (v0.9.3)
 
 CQL execution can produce results in two formats: **individual** (default) and **flat**. The format is selected by the `cql.execute.resultFormat` VS Code setting (workspace or user scope), and can also be overridden per-project in `config.json`.
 
@@ -627,6 +625,8 @@ Override it per project in `input/tests/config.json`:
 ```
 
 The `config.json` setting takes precedence over the VS Code setting. When running multiple libraries via the Command Palette (`CQL: Execute - Select Libraries`), the `individual` format is always used regardless of either setting.
+
+## Future Features
 
 ### Library Resolution (coming v0.9.4)
 
