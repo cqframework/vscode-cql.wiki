@@ -42,6 +42,22 @@ Warnings in the CQL (i.e. messages that indicate something may be wrong or unexp
 
 ![Warning Message](images/warning-message.png)
 
+### CQL Editor Suggestions
+
+By default VSCode offers word based suggestions. This is a feature that is independent of intelli-sense, aka code completion. There are plans to support intelli-sense in a future version of the extension.
+
+#### Enable/Disable editor.WordBasedSuggestions
+
+Users can enable/disable word based suggestions with the user/workspace `settings.json` file.
+
+1. Open the Command Palette → Preferences: Open User Settings (JSON) and add that block.
+2. Add to the `settings.json` file.
+```
+  "[cql]": {
+    "editor.wordBasedSuggestions": "off"
+  }
+```
+
 ### Executing CQL
 
 The plugin supports execution of CQL. The user can run either all test cases or have the ability to select one or more individual test cases, or run mulitple libraries at the same time.
