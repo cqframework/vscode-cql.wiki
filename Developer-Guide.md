@@ -362,7 +362,7 @@ The typical release cycle is:
 3. Publish the next `Prerelease` version to the VS Code Marketplace
    1. Pull master, and confirm the version is the same as the `Prerelease` version from `Step 2`
    2. Run `vsce login cqframework` to authenticate
-   3. Run `vsce publish --prerelease`
+   3. Run `vsce publish --pre-release`
    4. Wait for publishing to complete. Following publishing process at the Manage Publishers & Extensions page.
 
 4. Publish the `Release` version to the VS Code Marketplace
@@ -373,7 +373,7 @@ The typical release cycle is:
     ```
 
    1. Run `vsce login cqframework` to authenticate
-   2. Run `vsce publish --prerelease`
+   2. Run `vsce publish --pre-release`
 
 > Note: Once a `semver` has been published to the marketplace it cannont be reused. Publishing the `Prerelease` version `X.<ODD>.0` is needed to keep VSCode from overwriting a user's pre-release version. This is a limitation of VSCode and how extensions are handled.
 
@@ -385,7 +385,7 @@ Todo (2026-03-29): This should be automated with the CI/CD pipeline. These are t
 
 The `Prerelease` version is meant to be the "working" version of the master branch. During development, updates should be made to the  `Prerelease` version of the `master` branch. Once `Prerelease` changes are stable bump versions, as detailed above, to publish an offical release and the next `Prerelease` starter version.
 
-The `Prelease` working version can be created immediately after the previous offical release, or the developers can wait until there are changes ready for merging to `master`.
+The `Prerelease` working version can be created immediately after the previous official release, or the developers can wait until there are changes ready for merging to `master`.
 
 ##### Example `Prerelease` work flow
 
@@ -396,7 +396,7 @@ The `Prelease` working version can be created immediately after the previous off
    5. Merge into `master`
    6. Development can now continue on the new `master` branch using the `Prerelease` `patched` version.
 
-*Only the verison is changed, there is no publish step. These changes are only for development.*
+*Only the version is changed, there is no publish step. These changes are only for development.*
 
 #### CQL Language Server
 
