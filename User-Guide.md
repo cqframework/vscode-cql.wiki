@@ -42,17 +42,19 @@ Warnings in the CQL (i.e. messages that indicate something may be wrong or unexp
 
 ![Warning Message](images/warning-message.png)
 
-### CQL Editor Suggestions
+### CQL Code Completion
 
-By default VSCode offers word based suggestions. This is a feature that is independent of intelli-sense, aka code completion. There are plans to support intelli-sense in a future version of the extension.
+The plugin provides LSP-based code completion for CQL. Start typing in a `.cql` file and the editor suggests CQL keywords, library names, defined expressions, function signatures, and snippets.
 
-#### Enable/Disable editor.WordBasedSuggestions
+The completion popup appears automatically as you type, or press `Ctrl+Space` to trigger it manually.
 
-Users can enable/disable word based suggestions with the user/workspace `settings.json` file.
+#### Enable/Disable Word Based Suggestions
 
-1. Open the Command Palette → Preferences: Open User Settings (JSON) and add that block.
-2. Add to the `settings.json` file.
-```
+By default VS Code also offers word-based suggestions (independent of LSP completion). Users can enable/disable word based suggestions with the user/workspace `settings.json` file:
+
+1. Open the Command Palette → Preferences: Open User Settings (JSON).
+2. Add to the `settings.json` file:
+```json
   "[cql]": {
     "editor.wordBasedSuggestions": "off"
   }
@@ -66,7 +68,7 @@ The plugin supports execution of CQL. The user can run either all test cases or 
 
 >Note: CQL commands require an active connection to the CQL Language Server (CQL-LS). On initial start-up, commands will not appear in the context menus or command palette until the CQL-LS connection is established.
 
-The CQL-LS status is displayed in the lower right-hand corner of the VSCode status bar. Hovering over it shows a tooltip with the CQL-LS status and version, if available.
+The CQL-LS status is displayed in the lower right-hand corner of the VSCode status bar. Hovering over it shows a tooltip with the current status and component version information (translator, engine, clinical reasoning, and language server versions) — useful for diagnosing version compatibility issues.
 
 ![CQL-LS Status](images/cql-ext-tooltip.png)
 
@@ -136,15 +138,211 @@ The measure test results file will include information about any excluded test c
 
 ### Viewing ELM
 
-CQL is translated into a machine-friendly format called Expression Logical Model or ELM. Most engines that run CQL are processing ELM to perform the actual evaluation. To see the ELM output, in either XML or JSON, for a given CQL file, right-click anywhere in the CQL editor and select `View ELM - XML` or `View ELM - JSON`:
+CQL is translated into a machine-friendly format called Expression Logical Model or ELM. Most engines that run CQL are processing ELM to perform the actual evaluation. The plugin provides several ways to view the ELM output for a given CQL file.
+
+#### View ELM - XML
+
+Right-click anywhere in the CQL editor and select `View ELM - XML`:
 
 ![Viewing ELM](images/cql-file-context-menu-view-elm.png)
 
-The plugin will open a new editor with the ELM output using the selected format, example is XML:
+The plugin will open a new editor with the ELM output in XML format:
 
 ![ELM Output](images/elm-output.png)
 
+#### View ELM - JSON
+
+Right-click and select `View ELM - JSON` to open the ELM as formatted JSON.
+
+#### View ELM - AST
+
+Right-click and select `View ELM - AST` to open the ELM as a text-based tree with box-drawing characters. This format is especially useful for understanding the structure of nested expressions.
+
+[SCREENSHOT: AST view showing library structure as indented tree with box-drawing characters]
+
+#### View ELM - AST (Split)
+
+Right-click and select `View ELM - AST (Split)` to open a linked split editor: CQL source on the left, AST on the right. Clicking in either pane highlights the corresponding line in the other. The AST refreshes automatically when the CQL file is saved.
+
+[SCREENSHOT: Split editor with CQL on left, AST on right, one CQL line highlighted and its AST node highlighted]
+
 This feature is useful mainly as a tool for helping understand what an engine is doing or when debugging an unexpected result or error.
+
+### CQL Explorer
+
+The CQL Explorer view appears in the Explorer sidebar when a CQL project is opened in the workspace. It provides a hierarchical tree view of CQL libraries, their test cases, and execution results.
+
+[SCREENSHOT: CQL Explorer sidebar showing library tree with libraries, test cases, and results]
+
+#### Project Discovery
+
+The explorer automatically discovers CQL projects in the workspace by looking for `ig.ini` or `input/cql/` directories. Multi-project workspaces are supported, with each project shown under its own root node.
+
+[SCREENSHOT: Two IG projects side by side in the explorer in a multi-project workspace]
+
+#### Library Nodes
+
+Each `.cql` file appears as a library node. Expand a library to see its test cases and results. Test cases load on demand when a library node is first expanded. The tree stays synchronized with the file system — libraries, test cases, and resources appear and disappear automatically as files are created or deleted.
+
+[SCREENSHOT: Single library node expanded to show test case folder and results sub-nodes]
+
+#### Toolbar Commands
+
+The CQL Explorer toolbar (top of the tree view) provides the following commands:
+
+| Icon / Command | Description |
+| --- | --- |
+| Execute All Libraries | Run all visible libraries (respecting the active filter) |
+| Select Libraries | Open a quick-pick to select and execute specific libraries |
+| Filter by Name | Filter the displayed libraries by name |
+| Clear Name Filter | Remove the active name filter |
+| Sort A→Z / Z→A | Toggle sort order (CMS measure numbers are sorted numerically) |
+| Hide Empty / Show All | Toggle whether libraries with no test cases are shown |
+| Show/Hide Layout Warnings | Toggle deviation warning icons and Problems panel entries |
+| Refresh | Rebuild the entire tree from disk |
+| Expand All / Collapse All | Expand or collapse all library nodes |
+| Edit Configuration | Open the project configuration editor |
+
+[SCREENSHOT: CQL Explorer toolbar with callouts/labels for each icon]
+
+#### Context Menu: Library
+
+Right-click a library node to access these commands:
+
+| Command | Description |
+| --- | --- |
+| Execute | Run all test cases for this library |
+| View ELM - JSON | View the compiled ELM as JSON |
+| View ELM - XML | View the compiled ELM as XML |
+| View ELM - AST | View the compiled ELM as a text-based AST tree |
+
+[SCREENSHOT: Right-click context menu on a library node]
+
+#### Context Menu: Test Cases
+
+Right-click the **Test Cases** heading node under a library:
+
+| Command | Description |
+| --- | --- |
+| Execute All | Run all test cases for this library |
+| Select Test Cases | Choose specific test cases via quick-pick |
+| Debug Test Case | Select a test case and start a debug session |
+| Filter | Filter test cases by name or description |
+| Clear Filter | Remove the active test case filter |
+
+[SCREENSHOT: Right-click on "Test Cases" heading node]
+
+#### Context Menu: Individual Test Case
+
+Right-click a single test case node:
+
+| Command | Description |
+| --- | --- |
+| Execute | Run this test case |
+| Debug | Start a debug session with this test case's data |
+| Open Resources | Open all FHIR resource files for this test case in separate editor tabs |
+| Clone | Duplicate the test case (see [Cloning a Test Case](#cloning-a-test-case) below) |
+| Copy / Cut | Copy or cut the test case to the resource clipboard |
+| Paste | Paste resources from the clipboard into this test case |
+| Paste Enhanced | Paste with automatic UUID rewriting to avoid ID conflicts |
+| Delete | Remove the test case directory |
+
+[SCREENSHOT: Right-click menu on a single test case node]
+
+#### Context Menu: Resource File
+
+Right-click a FHIR resource file within a test case:
+
+| Command | Description |
+| --- | --- |
+| Copy / Cut | Copy or cut the file to the resource clipboard |
+| Rename | Rename the resource file |
+| Delete | Remove the resource file |
+| Fix References | Rewrite patient references in the resource JSON to match the test case patient ID |
+
+[SCREENSHOT: Right-click menu on a FHIR resource file node]
+
+#### Cloning a Test Case
+
+The **Clone** command duplicates an existing test case directory. All UUIDs in filenames and JSON resource content (patient ID, resource IDs, references) are regenerated automatically so the clone is immediately usable without manual editing.
+
+[SCREENSHOT: After cloning — new test case folder with updated UUID]
+
+#### Resource Clipboard
+
+The in-memory resource clipboard lets you copy, cut, and paste FHIR resource files between test cases. **Paste Enhanced** rewrites patient UUIDs and resource IDs in the pasted files to avoid conflicts with existing resources in the target test case.
+
+[SCREENSHOT: Paste vs Paste Enhanced quick-pick]
+
+#### Layout Deviation Detection
+
+The explorer automatically detects when test cases deviate from the standard project layout (`input/tests/<ResourceType>/<LibraryName>/`). Deviations are flagged with warning icons in the tree and entries in the VS Code Problems panel:
+
+- **Missing Resource Type** — Test cases in a flat `input/tests/<LibraryName>/` layout
+- **Unknown Resource Type** — Test cases under a resource type directory that is not recognized (e.g., `measure/`, `questionnaire/`)
+- **Sub-Project Layout** — Libraries in a multi-project workspace that follow a non-standard structure
+
+Layout warnings can be toggled on and off via the toolbar button or the Command Palette commands `CQL: Show Layout Warnings` / `CQL: Hide Layout Warnings`.
+
+[SCREENSHOT: Layout warning icon on a library node + Problems panel entry]
+
+### Code Navigation
+
+The plugin provides full LSP-based code navigation for CQL files.
+
+#### Go to Definition
+
+Press **F12** or **Ctrl+Click** on any expression reference, function call, value set name, or code system reference to navigate to its definition. This works across included libraries — clicking a reference from an `include`d library jumps to that library's definition.
+
+[SCREENSHOT: Go-to-definition navigating from an expression reference to its define statement]
+
+#### Find All References
+
+Right-click a symbol and select **Find All References** (or press **Shift+F12**) to see all locations where a definition is used across the workspace. Results appear in the References panel grouped by file.
+
+[SCREENSHOT: References panel showing all usages of an expression across the workspace]
+
+#### Document Symbols / Outline
+
+Press **Ctrl+Shift+O** to jump to any library, define expression, function, or parameter in the current file. The outline groups symbols by category.
+
+[SCREENSHOT: Outline dropdown listing library symbols grouped by category]
+
+#### Call Hierarchy
+
+Right-click a function or expression and navigate to **Peek > Peek Call Hierarchy** to see which expressions call it and which expressions it calls. This is useful for understanding data flow through a library.
+
+[SCREENSHOT: Call hierarchy panel showing callers and callees of a function]
+
+### CQL Logs
+
+The plugin provides access to both the extension client log and the language server log for troubleshooting.
+
+| Command | Description |
+| --- | --- |
+| `CQL: Open Server Logs` | Opens the language server log file (`cql-ls.log`) |
+| `CQL: Open Extension Logs` | Opens the extension (client) log file |
+| `CQL: Open Logs` | Opens both logs side by side in two editor columns |
+
+[SCREENSHOT: Two-column editor with client.log on left, cql-ls.log on right]
+
+### Configuration Editor
+
+The plugin provides a webview-based configuration editor for managing `input/tests/config.jsonc` settings. Open it from the CQL Explorer toolbar (pencil icon) or the Command Palette (`CQL: Edit Configuration`).
+
+The editor provides form controls for:
+
+- **Result Format** — Choose between Flat (`.txt`) and Individual (per-test-case `.json`)
+- **Test Case Exclusions** — Add, edit, or remove excluded test cases per library with an optional reason
+- **Global Parameters** — CQL parameter overrides applied to all libraries
+- **Library Parameters** — Parameters scoped to a specific library (optionally versioned)
+- **Test Case Overrides** — Per-patient (per-UUID) parameter values within a library-scoped block
+
+[SCREENSHOT: Configuration webview showing tabs/sections for exclusions, parameters, and format]
+
+The `config.jsonc` file is also validated by a bundled JSON Schema, providing IntelliSense (auto-complete and validation) when editing the file directly.
+
+[SCREENSHOT: IntelliSense auto-completing available parameter types in config.jsonc]
 
 ### CQL Project Structure
 
@@ -642,9 +840,7 @@ Override it per project in `input/tests/config.json`:
 
 The `config.json` setting takes precedence over the VS Code setting. When running multiple libraries via the Command Palette (`CQL: Execute - Select Libraries`), the `individual` format is always used regardless of either setting.
 
-## Future Features
-
-### Library Resolution (coming v0.9.4)
+## Library Resolution
 
 When the language server compiles a CQL file it must resolve every `include` statement to an
 actual `.cql` file. This section explains how that resolution works and how you can configure
@@ -748,7 +944,7 @@ All library resolution keys in `input/tests/config.jsonc`:
 }
 ```
 
-### Debugging CQL (coming v0.9.6)
+## Debugging CQL
 
 The plugin supports interactive step-through debugging of CQL libraries using the VS Code Debug Adapter Protocol (DAP). Breakpoints can be set on any expression definition, and the Variables panel shows the result of each expression as it is evaluated.
 
@@ -756,7 +952,30 @@ The plugin supports interactive step-through debugging of CQL libraries using th
 
 The quickest way to start debugging is via the **Debug CQL File** button (▷ with a bug icon) that appears in the editor title bar whenever a `.cql` file is open. Clicking it launches the debugger using the active file.
 
+[SCREENSHOT: Debug button in the editor title bar of a .cql file]
+
 Alternatively, press **F5** or use `Run > Start Debugging` to launch via a `launch.json` configuration (see below).
+
+#### Starting from the CQL Explorer
+
+Right-click a test case node and select **Debug**, or right-click the **Test Cases** heading node and select **Debug Test Case** (then pick a test case from the quick-pick). The debugger starts with that test case's FHIR resources and parameters.
+
+[SCREENSHOT: Right-click menu showing Debug option on a test case node]
+
+#### Debugging from the CQL Editor
+
+When a `.cql` file is open in the editor and the language server is ready, right-click anywhere in the editor to access the **Debug Test Case** command alongside `Execute CQL` and the ELM viewers.
+
+[SCREENSHOT: Right-click context menu in CQL editor showing "Debug Test Case" option]
+
+Selecting it opens a quick-pick listing the available test cases for the active library — pick one to start a debug session with that test case's FHIR resources and parameters.
+
+This approach does not require a `launch.json` — the extension manages the debug adapter lifecycle internally. The debugger uses:
+- The library from the active editor tab
+- The selected test case's patient data as evaluation context
+- Parameters from `config.jsonc` (global → library → test-case priority)
+
+For workspaces with many test cases, right-clicking in the editor is typically faster than navigating to a test case through the CQL Explorer.
 
 #### Setting Breakpoints
 
@@ -773,9 +992,7 @@ The standard VS Code step controls are available:
 
 #### Debug Launch Configuration
 
-The debugger is configured via a `.vscode/launch.json` file in the workspace. When no `launch.json` exists, VS Code generates a default one the first time you press F5 or click the debug button.
-
-The required configuration looks like this:
+For users who prefer VS Code's native debug workflow, the CQL debugger can also be launched via `F5` with a `.vscode/launch.json` configuration. Create (or let VS Code generate) a configuration with at minimum `libraryUri` and `libraryName`:
 
 ```json
 {
@@ -786,25 +1003,15 @@ The required configuration looks like this:
       "request": "launch",
       "name": "Evaluate CQL",
       "libraryUri": "${fileDirname}",
-      "cqlFileUri": "${file}",
-      "libraryName": "${fileBasenameNoExtension}"
+      "libraryName": "${fileBasenameNoExtension}",
+      "testCaseName": "patient-uuid",
+      "testCaseUri": "${workspaceFolder}/input/tests/LibraryName/patient-uuid"
     }
   ]
 }
 ```
 
-| Field | Required | Description |
-| - | - | - |
-| `libraryUri` | Yes | URI to the **directory** containing the `.cql` files (use `${fileDirname}`) |
-| `libraryName` | Yes | CQL library name — must match the `library` declaration in the file (use `${fileBasenameNoExtension}`) |
-| `cqlFileUri` | No | URI to the specific `.cql` file being debugged (use `${file}`; derived from `libraryUri`/`libraryName` if omitted) |
-| `fhirVersion` | No | FHIR version to use (default: `R4`) |
-| `terminologyUri` | No | URI to the directory containing FHIR ValueSet resources (defaults to `input/vocabulary/valueset`) |
-| `modelUri` | No | URI to the directory containing patient test data (defaults to `input/tests`) |
-| `context` | No | Evaluation context (default: `Patient`) |
-| `contextValue` | No | Patient ID to use as the evaluation context |
-
-> **Migrating an existing `launch.json`:** Configurations created before version 0.7.13 may have `"libraryUri": "${file}"` (pointing to the file rather than its directory). Update this to `"libraryUri": "${fileDirname}"` and add `"cqlFileUri": "${file}"` to ensure the debugger can correctly resolve library dependencies.
+> **Important:** A `launch.json` requires `testCaseName` and `testCaseUri` to provide patient context — without them, expressions evaluate to `null`. The right-click **Debug Test Case** command and CQL Explorer context menu set these fields automatically and are the recommended approach for most users.
 
 #### Variables Panel
 
@@ -816,13 +1023,37 @@ When the debugger is paused at a breakpoint the Variables panel shows three scop
 | Expressions | Results of all `define` expressions evaluated so far in this session |
 | Context | The evaluation context, e.g. `Patient = <patient-id>` |
 
+#### Step Granularity
+
+The debugger supports two step granularities. Toggle between them via the status bar item or the `CQL: Toggle Step Granularity` command:
+
+[SCREENSHOT: Status bar showing "Step: CQL" and "Step: AST" states]
+
+##### CQL Level (default)
+
+Step controls advance to the next CQL source line that contains an expression definition. Sub-expressions within a `define` body are not individually steppable — the entire line is treated as one unit.
+
+This mode is the most practical for routine debugging: it follows the logical structure of your CQL library without exposing the internal ELM representation.
+
+##### AST Level
+
+Step controls advance to every unvisited ELM AST node, including sub-expressions within a `define` body. This is the highest granularity available — every node in the compiled expression tree is a potential pause point.
+
+Use AST level when you need to trace exactly which sub-expression produced an unexpected value, or when diagnosing issues that require understanding what the engine is doing at the ELM level.
+
+#### AST Tree View
+
+During a debug session, the **CQL AST** view appears in the debug sidebar. It shows the ELM AST tree synchronized with the current debug frame. The current AST node is highlighted, and clicking any AST node reveals its corresponding CQL source location.
+
+[SCREENSHOT: Debug sidebar with AST tree view, current node highlighted]
+
 #### Known Limitations
 
-* **Step controls are coarse.** Continue (F5), Step Over (F10), Step Into (F11), and Step Out (Shift+F11) all advance to the next breakpoint. CQL's functional evaluation model does not support stepping into individual sub-expressions within a `define` body.
-* **Results are pre-computed.** The engine runs all expressions to completion before the replay begins, so the Variables panel always shows the final result of an expression. This matches what you would see from Execute CQL and is correct for the vast majority of cases.
-* **No live data editing.** Patient test data is loaded from disk at session start. To evaluate with different data, edit the FHIR resource files on disk and restart the debug session.
-* **Single-library scope.** Only expressions defined in the library being debugged appear as breakpointable. Expressions in included libraries are evaluated but cannot be paused on.
-* **No conditional breakpoints.** All breakpoints pause unconditionally regardless of any condition entered in VS Code's breakpoint editor.
+* **No live data editing.** Patient test data is loaded from disk at session start. To
+  evaluate with different data, edit the FHIR resource files on disk and restart the debug
+  session.
+* **No conditional breakpoints.** Breakpoint conditions entered in VS Code's breakpoint
+  editor are not evaluated — all breakpoints pause unconditionally.
 
 #### Test Data Requirements
 
