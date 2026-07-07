@@ -314,6 +314,26 @@ Paste/_Paste - Update References_ is an action on the Test Case.
 
 ![CQL Explorer Test Case Context Menu - Paste enabled](images/cql-explorer-individual-test-context-menu-paste-enabled.png)
 
+#### Troubleshooting: CQL Explorer Not Visible
+
+The CQL Explorer lives inside VS Code's built-in **Explorer** sidebar (the file tree), not on
+its own activity bar icon. If it is not visible, try these steps in order:
+
+1. **Unhide it from the sidebar** — right-click anywhere in the Explorer sidebar header and
+   make sure **CQL Explorer** is checked. If it was previously hidden via "Hide", this
+   re-enables it.
+
+2. **Focus it via the Command Palette** — open the Command Palette
+   (`Ctrl+Shift+P` / `Cmd+Shift+P`), type `View: Open View`, then select **CQL Explorer**
+   from the list.
+
+3. **Scroll down in the Explorer sidebar** — the panel may be collapsed below the fold.
+   Look for a "CQL Explorer" section heading and click it to expand.
+
+4. **Confirm a CQL project is open** — the explorer only populates when the workspace
+   contains a project with an `ig.ini` file or an `input/cql/` directory. Open the root
+   folder of your CQL project (`File > Open Folder`) and the tree should appear.
+
 ### Code Navigation
 
 The plugin provides full LSP-based code navigation for CQL files.
