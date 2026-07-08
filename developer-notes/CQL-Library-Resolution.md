@@ -98,7 +98,7 @@ Configured per-project via `libraryResolution` in `input/tests/config.jsonc`:
 If `locate()` returns **more than one URI**, the language server throws `IllegalStateException`.
 The two-pass, first-match algorithm ensures this can't happen in practice.
 
-## Layer 2 — FHIR IG Packages (`~/.fhir/packages`)
+## Layer 2 — FHIR IG Packages (`~/.fhir/packages` + in-memory dev packages)
 
 `NpmLibrarySourceProvider` provides CQL libraries distributed as part of a FHIR IG npm package.
 The loading chain:
@@ -107,14 +107,22 @@ The loading chain:
 ig.ini (in project root, up to 2 levels above the .cql file)
   └─ IgContextManager.findIgContext()
        └─ IGContext.initializeFromIni()
-            └─ NpmProcessor
-                 └─ NpmPackageManager → resolves packages from ~/.fhir/packages/
+            └─ IgPackageContext
+                 ├─ in-memory dev packages   → built from sibling projects (version="dev")
+                 └─ NpmPackageManager        → resolves published packages from ~/.fhir/packages/
                       ├─ NpmLibrarySourceProvider  → resolves `include` statements
                       └─ NpmModelInfoProvider       → resolves model info (QICore, FHIR types)
 ```
 
-`IgContextManager` caches the parsed `NpmProcessor` per workspace root. The cache is cleared
-when an `ig.ini` file changes on disk.
+Dependencies declared with `version="dev"` are **never** read from (or written to)
+`~/.fhir/packages`. The language server locates the sibling project on disk, builds a complete
+npm package for it **in memory** (generated `Library-*.json` from `input/cql`, plus authored
+library and vocabulary resources), and seeds it into the package manager. See
+[FHIR-Package-Cache](FHIR-Package-Cache.md) for the full mechanism.
+
+`IgContextManager` caches the parsed `IgPackageContext` per workspace root. The cache is
+cleared when an `ig.ini` file changes on disk, and rebuilt automatically when any source file
+of a dev dependency project changes (mtime-based staleness check).
 
 ## Layer 3 — Bundled FHIRHelpers
 
@@ -177,8 +185,11 @@ exclusions and parameters). The server strips `//` comments before JSON parsing.
 
 Three independent caches affect library resolution:
 
-- **`IgContextManager.cachedContext`** — `NpmProcessor` per workspace root. Cleared on
-  `ig.ini` change. Shared between the compilation path and Execute CQL.
+- **`IgContextManager.cachedContext`** — `IgPackageContext` per workspace root. Cleared on
+  `ig.ini` change, and rebuilt when a dev dependency project's sources change (mtime stamp).
+  Shared between the compilation path and Execute CQL.
+- **`IgContextManager.devPackageCache`** — in-memory npm package per dev dependency project,
+  keyed by the project root dir and the max mtime of its sources. Rebuilt on any source change.
 - **`LibraryResolutionManager.configCache`** — `LibraryResolutionConfig` per workspace folder.
   Cleared when `config.jsonc` changes on disk.
 - **`LibraryResolutionManager.namespaceIndex`** — canonical-URL-to-folder map built from
