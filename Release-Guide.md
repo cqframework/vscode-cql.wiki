@@ -12,8 +12,8 @@ The VS Code Marketplace requires `semver` with an even/odd minor convention:
 
 | Version pattern | Type | Example |
 | --- | --- | --- |
-| `major.EVEN.patch` | Release | `0.10.0` |
-| `major.ODD.patch` | Pre-release | `0.11.0` |
+| `major.EVEN.patch` | Release | `1.0.0` |
+| `major.ODD.patch` | Pre-release | `1.1.0` |
 
 - Prerelease suffixes (e.g. `-alpha`) are **not** supported by the Marketplace.
 - VS Code auto-updates users to the highest available version. To prevent pre-release
@@ -30,13 +30,13 @@ The VS Code Marketplace requires `semver` with an even/odd minor convention:
 ### CQL Language Server
 
 The language server is published to
-[Maven Central](https://central.sonatype.com/artifact/org.opencds.cqf.cql.ls/cql-ls)
+[Maven Central](https://central.sonatype.com/artifact/org.opencds.cqf.cql.ls/cql-ls-server)
 and uses a snapshot-based flow:
 
-- `master` always carries a `-SNAPSHOT` version (e.g. `4.10.0-SNAPSHOT`).
+- `master` always carries a `-SNAPSHOT` version (e.g. `5.1.0-SNAPSHOT`).
 - Releases are point-in-time cuts from `master` — there are no release branches.
 - Immediately after a release cut, `master` is bumped to the next minor SNAPSHOT
-  (e.g. `4.11.0-SNAPSHOT`).
+  (e.g. `5.2.0-SNAPSHOT`).
 - Releases are unscheduled and at the discretion of the primary development team.
 
 ## Release Cycle
@@ -143,7 +143,7 @@ npm run package:local
 
 This runs three steps:
 
-1. **Production build** — `node esbuild.js --production`
+1. **Compile** — `npm run compile` (`tsc -p ./`)
 2. **Download the JAR** — `scripts/download-jar.js` fetches the JAR from Maven Central
    into `dist/java-support/jars/`. Skipped if the correct version is already present.
 3. **Package the VSIX** — `vsce package --ignoreFile .vscodeignore.local` bundles the JAR
@@ -156,8 +156,8 @@ code --install-extension cql-<version>.vsix
 ```
 
 > **Internal use only.** Do not publish a `package:local` VSIX to the Marketplace. The
-> Marketplace flow uses `vsce publish`, which produces a lean (~1–2 MB) bundle with
-> on-demand JAR download.
+> Marketplace flow uses `vsce publish`, which produces a VSIX without the JAR, which is downloaded
+> on demand.
 
 ### `.vscodeignore` vs `.vscodeignore.local`
 
@@ -166,7 +166,7 @@ code --install-extension cql-<version>.vsix
 | `.vscodeignore` | `vsce package` / `vsce publish` | **excluded** — JAR downloaded at runtime |
 | `.vscodeignore.local` | `npm run package:local` | **included** — JAR bundled in VSIX |
 
-In both cases `node_modules/`, `src/`, `.github/`, `.claude/`, and build tooling are
+In both cases `src/`, `.github/`, `.claude/`, and build tooling are
 excluded from the VSIX.
 
 ## Hotfixes

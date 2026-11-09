@@ -13,8 +13,8 @@ preconditions, steps, and pass/fail criteria.
 
 ### 1.1 Environment Setup
 
-- VS Code 1.75+ installed
-- Java 11+ on PATH (required to run the language server JAR)
+- VS Code 1.90+ installed
+- Java 17+ on PATH (required to run the language server JAR)
 - This extension loaded in VS Code (either from VSIX or via F5 dev mode from `vscode-cql/`)
 
 ### 1.2 Test Workspace
@@ -107,7 +107,7 @@ define "Is Active Patient":
 **Steps:**
 
 1. Open Command Palette
-2. Run `CQL: Open Server Logs`
+2. Run `Show CQL Language Server Logs`
 
 **Expected:**
 
@@ -132,7 +132,7 @@ define "Is Active Patient":
 **Steps:**
 
 1. Open Command Palette
-2. Run `CQL: Open Logs`
+2. Run `Show CQL Extension and Language Server Logs`
 
 **Expected:**
 

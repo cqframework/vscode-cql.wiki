@@ -1,40 +1,55 @@
-# CQL Tooling — Release Roadmap - 2026/04/10
+# CQL Tooling — Roadmap
 
-## Overview
+Last updated: 2026-11-09
 
-Twelve features are planned across two repos: `cql-language-server` and `vscode-cql`.
-Two are officially released; seven are complete and available to internal users; three are planned.
+## Current Release
 
-Features are developed on versioned release branches and delivered to internal users as VSIX
-packages. Official VS Code Marketplace releases occur at major version milestones.
+| Component | Version | Released |
+| --- | --- | --- |
+| `vscode-cql` (VS Code extension) | v1.0.0 | 2026-11-07 |
+| `cql-language-server` (Maven Central) | v5.0.0 | 2026-10-28 |
 
-`cql-language-server` publishes to Maven Central; `vscode-cql` follows as a pre-release (`v0.9.X`).
-The official stable release is `v0.10.0`.
+The 1.0.0 release promotes the features developed through the 0.9.x pre-releases to stable.
+Both projects keep a detailed `CHANGELOG.md` in their repositories; this page only
+summarizes direction. See the [Release Guide](Release-Guide) for how versions are cut.
 
 ## Repos
 
 | Repo | Description |
-| ------ | ------------- |
-| `cql-language-server` | Kotlin/Maven LSP server (diagnostics, hover, commands) |
-| `vscode-cql` | TypeScript VS Code extension (LSP client, UI, DAP client) |
+| --- | --- |
+| `cql-language-server` | Kotlin/Maven LSP server (diagnostics, hover, navigation, commands, DAP debugger) |
+| `vscode-cql` | TypeScript VS Code extension (LSP client, CQL Explorer, DAP client) |
 
-## Release Sequence
+## Delivered
 
-| # | Feature | LS version | Ext version | Status | Notes |
-| --- | --------- | ----------- | ------------ | -------- | ------- |
-| 1 | Kotlin migration | v4.3.0 | v0.9.1 | Released | Server only. Converts server Java → Kotlin, removes Spring Boot. |
-| 2 | CQL Explorer | — | v0.9.2 | Released | Extension only. Adds logical view of CQL project that groups CQL, test cases, and test results by library. |
-| 3 | Explorer filtering bugfix | — | v0.9.3-SNAPSHOT | Internal | Extension only. Bugfix for CQL Explorer filtering behavior. |
-| 4 | Module consolidation | v4.5.0-SNAPSHOT | v0.9.3-SNAPSHOT | Internal | Server only. 6 Maven modules → 1. Removes `core/`, `debug/server/`, `debug/service/`, `plugin/debug/`, `ls/service/`. |
-| 5 | CQL compilation cache | v4.5.0-SNAPSHOT | v0.9.3-SNAPSHOT | Internal | Server only. Caches compiled ELM per library; invalidates on file save using a reverse dependency index. |
-| 6 | Execute CQL RPC refactor | v4.5.0-SNAPSHOT | v0.9.3-SNAPSHOT | Internal | Replaces CLI arg array with structured JSON request/response. Enables clean programmatic consumption. |
-| 7 | Execute CQL optimization | v4.5.0-SNAPSHOT | v0.9.3-SNAPSHOT | Internal | Shared terminology repo + compile-once per batch. Eliminates redundant value set loading and library compilation. |
-| | pre-release | v4.5.0 | v0.9.3 | Planned | |
-| 8 | Library Resolution | v4.6.0-SNAPSHOT | v0.9.4-SNAPSHOT | Planned | Server only. Recursive within-project search, cross-project workspace search, and precedence change (local → npm packages → bundled FHIRHelpers). |
-| 9 | Code navigation | v4.6.0-SNAPSHOT | v0.9.4-SNAPSHOT | Planned | Go-to-definition and document symbols. Extension adds `wordPattern` for quoted CQL identifiers. |
-| 10 | Find All References | v4.6.0-SNAPSHOT | v0.9.4-SNAPSHOT | Planned | Server only. Finds all CQL references to a definition across the workspace. |
-| | pre-release | v4.6.0 | v0.9.4 | Planned | |
-| 11 | CQL engine upgrade | v4.7.0-SNAPSHOT | v0.9.5-SNAPSHOT | Planned | Server only. Upgrades `clinical_quality_language` 4.2.0 → 4.5.0 and `cqf-fhir` 4.0.0 → 4.7. Enables trace-based debugging. |
-| 12 | CQL debugger | v4.7.0-SNAPSHOT | v0.9.5-SNAPSHOT | Planned | DAP debugger for step-through CQL evaluation. Extension adds launch config, debug adapter factory, and debug command. |
-| — | pre-release | 4.7.0 | v0.9.5 | Planned | |
-| — | Offical release | 4.7.0 | v10.0.0 | Planned | All pre-release features promoted to stable. |
+| Feature | Language server | Extension |
+| --- | --- | --- |
+| Kotlin migration, Spring Boot removed | v4.3.0 | v0.9.1 |
+| CQL Explorer (libraries, test cases, results) | — | v0.9.2 |
+| Single-module server, compilation cache, structured Execute CQL RPC and batch optimization | v4.5.0 | v0.9.3 |
+| Library resolution (project, workspace, npm packages, bundled FHIRHelpers) | v4.6.0 | v0.9.4 |
+| Code navigation: go to definition, document symbols, find all references | v4.6.0–v4.7.0 | v0.9.4 |
+| CQL engine upgrade; CQL debugger (DAP) with Variables panel and AST view | v4.8.0+ | v0.9.5–v0.9.6 |
+| Configuration editor, test case parameters, individual result files | — | v0.9.3–v0.9.6 |
+| Debug Console with ad-hoc CQL evaluation and code completion, step-operand breakpoints | v5.0.0 | v1.0.0 |
+| Upgrade to CQL engine 5.5.0 | v5.0.0 | v1.0.0 |
+| Download progress and recovery for the language server JAR | — | v1.0.0 |
+
+## Planned
+
+These are directions, not commitments, and have no scheduled dates.
+
+| Area | Description |
+| --- | --- |
+| Test case validation | Structural, reference, and patient-linkage checks on test case resources before execute or debug. Not part of 1.0.0. |
+| Code completion | Language-server completion for CQL (the Debug Console already has expression completion). |
+| Value set validation | Diagnostics for unresolved or invalid value set references. |
+| Workspace-wide Find References | Extend Find All References across every project in the workspace. |
+| Kotlin Multiplatform / JavaScript | Move the language server to the KMP CQL engine so the extension can run without Java. This is the 2026 team goal. |
+| Open VSX | Publish the extension to the [Open VSX Registry](https://open-vsx.org/). |
+| Release automation | Automate Marketplace and Maven Central publishing in CI/CD. |
+
+## Next Versions
+
+The next extension pre-release will be `v1.1.0` (odd minor), with the language server
+moving to the next `-SNAPSHOT` minor. See the [Release Guide](Release-Guide#release-cycle).

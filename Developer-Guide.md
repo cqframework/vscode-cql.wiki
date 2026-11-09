@@ -19,7 +19,13 @@ cql-language-server (fat JAR, Kotlin/JVM)
 | File | Role |
 | --- | --- |
 | `src/extension.ts` | Extension entry point; activates LSP client and registers commands |
-| `src/cql-service/javaServiceInstaller.ts` | Downloads the language server JAR from Maven Central |
+| `src/java-support/javaServiceInstaller.ts` | Downloads the language server JAR from Maven Central |
+| `src/cql-language-server/` | LSP client setup and language server process startup |
+| `src/java-support/` | JAR install and Java process launch helpers |
+| `src/model/` | CQL project / IG layout detection, test config models |
+| `src/commands/` | Command implementations (execute, view ELM, debug test case, logs) |
+| `src/cql-explorer/` | CQL Explorer tree view and test case/resource operations |
+| `src/debug/` | DAP client: debug adapter factory, AST tree view, step granularity toggle |
 
 The extension spawns the language server JAR as a child process and communicates with
 it via JSON-RPC over stdio using the Language Server Protocol (LSP).
@@ -48,8 +54,8 @@ The language server is written in **Kotlin** with no dependency injection framew
 
 | Class | Role |
 | --- | --- |
-| `CqlCompilationManager` | Compiles CQL and caches ELM per source URI (invalidated on document change) |
-| `CompilerOptionsManager` | Reads compiler options from workspace configuration |
+| `CqlCompilationManager` | Compiles CQL and caches ELM per source URI (invalidated on document change or when the npm/IG context changes) |
+| `CompilerOptionsManager` | Reads compiler options from each project's `input/cql/cql-options.json` (cached per project root) |
 | `IgContextManager` | Loads and caches FHIR IG context |
 | `LibraryResolutionManager` | Resolves CQL library dependencies across workspace and NPM packages |
 
@@ -72,6 +78,19 @@ The language server is written in **Kotlin** with no dependency injection framew
 | `ViewElmCommandContribution` | Generates ELM (JSON, XML, or AST view) |
 | `DebugCommandContribution` | Launches a DAP debug session for a CQL test case |
 | `GetVersionInfoCommandContribution` | Returns language server and engine version info |
+| `VirtualSourceCommandContribution` | Serves source for libraries with no workspace file (e.g. `FHIRHelpers`) |
+
+**Debugger (DAP)**
+
+| Class | Role |
+| --- | --- |
+| `CqlDebugServer` | DAP endpoint: launch, breakpoints, stepping, variables, ad-hoc `evaluate`, and completions for the Debug Console |
+| `DebugSession` | Owns the TCP socket the DAP client connects to; closes it after the session exits |
+| `StreamingBreakpointHandler` | Engine hook that pauses evaluation and implements step in/over/out and CQL/AST granularity |
+
+The extension's `CqlDebugAdapterDescriptorFactory` asks the language server to start a session
+(`org.opencds.cqf.cql.debug.startDebugSession`) and connects to the returned port with
+`DebugAdapterServer`.
 
 **Content services**
 
@@ -85,7 +104,7 @@ The language server is written in **Kotlin** with no dependency injection framew
 
 ### Prerequisites
 
-- Java 11 or later
+- Java 17 or later
 - Maven 3.8 or later
 - Node.js 20 or later
 
@@ -105,7 +124,7 @@ mvn install -DskipTests
 ```
 
 > **Note:** `mvn test` does NOT update the running JAR used by the extension. You must
-> run `mvn package` or `mvn install` and then restart the extension to pick up changes.
+> run `mvn package` and copy the JAR into `vscode-cql/dist/java-support/jars/`, then restart the extension to pick up changes.
 
 ### VS Code Extension
 
@@ -125,71 +144,56 @@ npm run compile
 
 ### Wiring a Locally-Built JAR
 
-By default the extension downloads the JAR version specified in `package.json`. To test
-against a locally built JAR:
+The extension loads `vscode-cql/dist/java-support/jars/cql-ls-server-<version>.jar`, where
+`<version>` is `javaDependencies.cql-language-server.version` in `package.json`. It downloads
+the JAR from <https://repo1.maven.org/maven2/> only if that file isn't already in
+`dist/java-support/jars/`. To test against a locally built JAR:
 
-1. Build and install the language server:
+1. Build the language server:
 
    ```sh
    cd cql-language-server
-   mvn install -DskipTests
+   mvn package -DskipTests
    ```
 
-2. Update the version in `vscode-cql/package.json` to match the built JAR:
+2. Copy the JAR into the extension's JAR folder:
 
-   ```json
-   "javaDependencies": {
-     "cql-language-server": {
-       "version": "<your-local-version>"
-     }
-   }
+   ```sh
+   cp ls/server/target/cql-ls-server-<version>.jar ../vscode-cql/dist/java-support/jars/
    ```
 
-3. Press **F5** in `vscode-cql/` to launch with the new JAR.
+3. Make sure `javaDependencies.cql-language-server.version` in `vscode-cql/package.json`
+   equals `<version>`. If you change it to a `-SNAPSHOT` version, the copied file must exist,
+   because a SNAPSHOT can't be downloaded from Maven Central.
+
+4. Press **F5** in `vscode-cql/`, or restart the Extension Development Host.
 
 ### End-to-End Verification
 
 After launching the dev host:
 
 - Open a `.cql` file — diagnostics and hover should work.
-- Trigger **Execute CQL** and **View ELM** (JSON, XML, AST) via the Command Palette.
+- Trigger **Execute CQL** via the Command Palette, and **View ELM** (JSON, XML, AST) via the editor right-click menu.
 - Confirm go-to-definition (F12), document symbols (Ctrl+Shift+O), and find references (Shift+F12) resolve correctly.
-- Open the CQL Explorer, select a test case, and run **Debug Test Case** to verify the DAP debug session launches.
+- Open the CQL Explorer, select a test case, and run **Debug Test Case** (via the editor right-click menu or the CQL Explorer) to verify the DAP debug session launches.
 - Run **Show CQL Extension and Language Server Logs** to confirm the language server started cleanly.
 
 ## Extension Packaging
 
-The extension uses **esbuild** to bundle all TypeScript source into a single
-`dist/extension.js` at build time. This replaces the previous approach of compiling with
-`tsc` and shipping the full `node_modules/` tree.
-
-### Why esbuild / Tree-Shaking
-
-esbuild statically analyzes every `import`/`require()` reachable from `src/extension.ts`
-and inlines only the code that is actually used. Exports that nothing imports — including
-large swaths of transitive dependencies — are dropped entirely from the output. This is
-called **tree-shaking**.
-
-The practical effect: `node_modules/` does not need to be included in the VSIX at all,
-because every dependency has already been baked into `dist/extension.js` at build time.
-This drops the packaged extension from ~377 MB (plain `tsc` + `node_modules`) down to
-approximately 1–2 MB.
-
-### Build Scripts
+The extension is compiled with `tsc`. The build scripts are:
 
 | Script | Purpose |
 | --- | --- |
-| `npm run compile` | Dev build — fast, includes source maps, no minification |
-| `npm run watch` | Incremental rebuild on every file change (use during F5 dev loop) |
-| `npm run package:local` | Fat VSIX for internal distribution — see [Release Guide](Release-Guide) |
+| `npm run compile` | Compile TypeScript (`tsc -p ./`) |
+| `npm run watch` | Incremental rebuild on every file change (`tsc -watch -p ./`); use during the F5 dev loop |
+| `npm run package` | Cleans `dist` (`scripts/clean-dist.js`), then runs `vsce package --out build`. Builds the VSIX **without** the language server JAR, which is downloaded on first run |
+| `npm run package:local` | Compile + `scripts/download-jar.js` + `vsce package` with `.vscodeignore.local`. A fat VSIX that bundles the JAR for internal distribution — see [Release Guide](Release-Guide) |
+| `npm test` | Run the extension tests (`vscode-test`) |
 
-The underlying `esbuild.js` script accepts two flags that the npm scripts pass through:
+`vscode:prepublish` (`npm run compile`) runs automatically when `vsce package` or
+`vsce publish` is invoked — no manual step needed.
 
-- `--production` — enables minification and disables source maps
-- `--watch` — enables incremental rebuild mode
-
-`vscode:prepublish` (`node esbuild.js --production`) runs automatically when
-`vsce package` or `vsce publish` is invoked — no manual step needed.
+esbuild bundling is in progress on a feature branch and is not part of 1.0.0.
 
 ## Versioning Conventions
 
@@ -197,8 +201,8 @@ Both sub-projects use `semver`. The rules below affect every PR that bumps a ver
 
 ### VSCode Extension
 
-- **Even minor** (`0.2.x`, `0.4.x`) — release versions, published to the VS Code Marketplace
-- **Odd minor** (`0.3.x`, `0.5.x`) — pre-release versions, published with `--pre-release`
+- **Even minor** (`1.0.x`, `1.2.x`) — release versions, published to the VS Code Marketplace
+- **Odd minor** (`1.1.x`, `1.3.x`) — pre-release versions, published with `--pre-release`
 - Prerelease version suffixes (e.g. `-alpha`) are not supported by the Marketplace
 
 Development happens on pre-release versions. The patch component (`x`) is incremented on
@@ -206,7 +210,7 @@ each published pre-release. See the [Release Guide](Release-Guide) for the full 
 
 ### CQL Language Server
 
-- `master` always carries a `-SNAPSHOT` version (e.g. `4.10.0-SNAPSHOT`)
+- `master` always carries a `-SNAPSHOT` version (e.g. `5.1.0-SNAPSHOT`)
 - Releases are point-in-time cuts from `master` — no release branches
 - After a release cut, `master` is immediately bumped to the next SNAPSHOT
 
