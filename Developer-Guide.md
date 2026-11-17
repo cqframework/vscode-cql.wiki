@@ -224,7 +224,6 @@ via pull requests. There is no `develop`, `release`, or `hotfix` tier.
 - Branch naming:
   - `feature/<name>` for new features
   - `bugfix/<name>` for bug fixes
-  - `hotfix/<name>` for hotfixes
   - `task/<name>` for non-feature changes: docs, CI/CD, version bumps, etc.
 - Keep PRs small and focused on a single concern.
 - Check your current branch before starting work:
@@ -233,5 +232,5 @@ via pull requests. There is no `develop`, `release`, or `hotfix` tier.
   git branch --show-current
   ```
 
-For release procedures, hotfix branching, and publishing steps, see the
+For release procedures and publishing steps, see the
 [Release Guide](Release-Guide).

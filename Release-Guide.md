@@ -8,7 +8,9 @@ see the [Developer Guide](Developer-Guide).
 
 ### VSCode Extension
 
-The VS Code Marketplace requires `semver` with an even/odd minor convention:
+The project uses `semver` with VS Code's recommended even/odd minor convention. The Marketplace
+doesn't enforce it (`vsce` only rejects pre-release suffixes), but the CI `verify-changelog` job
+does, by checking the `CHANGELOG.md` header against the minor version:
 
 | Version pattern | Type | Example |
 | --- | --- | --- |
@@ -23,6 +25,26 @@ The VS Code Marketplace requires `semver` with an even/odd minor convention:
 > "VS Code will automatically update extensions to the highest version available, so even if a user opted-into a pre-release version and there is an extension release with a higher version, the user will be updated to the released version. So, we recommend that extensions use major.EVEN_NUMBER.patch for release versions and major.ODD_NUMBER.patch for pre-release versions."
 >
 > — [VS Code: Publishing Extensions — Pre-release](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#prerelease-extensions)
+
+#### Channel rules
+
+| | Marketplace release | Marketplace pre-release | Internal (`package:local`) |
+| --- | --- | --- | --- |
+| Built from | Release tag on `master` | `master` only | Any branch |
+| Extension version | `X.EVEN.Z`, set by semver (fixes → patch, features → next even minor) | `X.ODD.0`, then `X.ODD.1`, `X.ODD.2`, … | `X.ODD.Z-beta.N` |
+| Language server (`javaDependencies`) | Release | Release or release candidate (`-rc.N`) | Any, including `-SNAPSHOT` or a local build |
+| `CHANGELOG.md` entry | Required: `## vX.Y.Z` | Required for every version: `## vX.Y.Z (prerelease)` | Not required |
+| Tag / GitHub release | `vX.Y.Z` | `vX.Y.Z`, marked as a pre-release | None |
+
+- **No SNAPSHOT language server in Marketplace builds.** A Marketplace VSIX downloads the language server jar from
+  Maven Central (`repo1.maven.org`) at runtime, where SNAPSHOTs aren't published, and a SNAPSHOT can change under
+  an already-published version. When a pre-release needs unreleased language server work, publish a language
+  server release candidate (`X.Y.0-rc.N`) first.
+- **No Marketplace builds from other branches.** VS Code installs the highest version available, so a pre-release
+  built from a feature branch can be superseded by a later `master` pre-release that doesn't contain it. Published
+  code must also be reviewed and on `master`.
+- **Tags name the published commit.** Create `vX.Y.Z` on the exact commit that was published, with no suffixes such
+  as `-prerelease`.
 
 > Note (2026-03-29): There are plans to support publishing to the
 > [Open VSX Registry](https://open-vsx.org/).
@@ -60,7 +82,8 @@ The steps below cover the common case. Circumstances vary — use judgment.
 
 1. Create a `task/prerelease-vX.Z.0` branch (`Z` = next odd minor).
 2. In `vscode-cql/package.json`, set the version to `X.Z.0`.
-3. In `cql-language-server`, set the version to `X.Z.0-SNAPSHOT`.
+3. In `cql-language-server`, set the version to `X.Z.0-SNAPSHOT`. In `vscode-cql/package.json`,
+   `javaDependencies` keeps pointing at a language server release or release candidate, never the SNAPSHOT.
 4. Update `CHANGELOG.md` with a new pre-release section.
 5. Push, open a PR, merge into `master`, and create a GitHub release tag.
 
@@ -110,9 +133,9 @@ The steps below cover the common case. Circumstances vary — use judgment.
 2. Authenticate: `vsce login cqframework`
 3. Publish: `vsce publish`
 
-> **Note:** Once a semver has been published to the Marketplace it cannot be reused.
-> Publishing the pre-release in Step 4 first is required to prevent VS Code from
-> overwriting a user's pre-release install with the release version.
+> **Note:** A version number can only be published once, and the Marketplace keeps pre-release and
+> release versions distinct. Publish the pre-release in Step 4 first so it's numbered higher than
+> the release; otherwise VS Code moves pre-release users onto the release.
 
 <!--
 Todo (2026-03-29): This process should be automated via CI/CD.
@@ -126,11 +149,15 @@ component:
 
 1. Create a `task/prerelease-vX.Y.Z` branch.
 2. In `package.json`, bump to `X.Y.Z` (keep major and minor, increment patch only).
-3. Push, open a PR — no `CHANGELOG.md` changes required for patch bumps.
-4. Merge into `master`.
-5. Publish: `vsce publish --pre-release`
+3. Add a `## vX.Y.Z (prerelease)` section to `CHANGELOG.md`, followed by a blank line and `Date: YYYY-MM-DD`.
+   The CI `verify-changelog` job fails without it.
+4. Push, open a PR, and merge into `master`.
+5. Pull `master`, then publish: `vsce publish --pre-release`
+6. Tag the published commit `vX.Y.Z` and create a GitHub release marked as a pre-release.
 
-*No version change is needed in the language server for a patch pre-release of the extension.*
+*No version change is needed in the language server for a patch pre-release of the extension. If the
+pre-release needs unreleased language server changes, publish a language server release candidate
+(`X.Y.0-rc.N`) and point `javaDependencies` at it.*
 
 ## Local (Internal) Distribution
 
@@ -159,6 +186,23 @@ code --install-extension cql-<version>.vsix
 > Marketplace flow uses `vsce publish`, which produces a VSIX without the JAR, which is downloaded
 > on demand.
 
+### Internal builds: branches, versions, and SNAPSHOT jars
+
+Internal builds are the only place for unmerged branches and SNAPSHOT language servers.
+
+- **Any branch.** Build from the branch you want testers to try.
+- **Version.** On the branch only, set the extension version to the next unpublished pre-release with a
+  `-beta.N` suffix, e.g. `1.3.2-beta.1` while `master` is at `1.3.1`. Don't merge that version to `master`.
+  - `vsce package` accepts the suffix, but `vsce publish` rejects it, so a beta can't reach the Marketplace by
+    accident.
+  - It sorts below `1.3.2`, so the real pre-release supersedes it.
+  - It's never confused with a Marketplace build of the same number.
+- **SNAPSHOT language server.** `scripts/download-jar.js` only fetches releases. For a SNAPSHOT, set
+  `javaDependencies` to the SNAPSHOT version and copy the jar into `dist/java-support/jars/`, as described in
+  [Wiring a Locally-Built JAR](Developer-Guide#wiring-a-locally-built-jar). Then run `npm run package:local`.
+- **Record what you shipped.** When you share the VSIX, note the branch, commit and language server version
+  (for SNAPSHOTs, the timestamped jar, e.g. `5.1.0-20261105.155158-1`).
+
 ### `.vscodeignore` vs `.vscodeignore.local`
 
 | File | Used by | `dist/java-support/jars` |
@@ -168,42 +212,6 @@ code --install-extension cql-<version>.vsix
 
 In both cases `src/`, `.github/`, `.claude/`, and build tooling are
 excluded from the VSIX.
-
-## Hotfixes
-
-Because there are no long-lived release branches, a hotfix starts from the tagged release
-commit.
-
-### 1 — Identify the tag
-
-Find the tag for the buggy release (e.g. `v1.0.0`).
-
-### 2 — Branch from the tag
-
-```sh
-git checkout -b hotfix/<description> v1.0.0
-```
-
-### 3 — Fix, test, and commit
-
-```sh
-git add <files>
-git commit -m "fix: <description>"
-```
-
-### 4 — Tag the new release
-
-```sh
-git tag -a v1.0.1 -m "Hotfix: <description>"
-git push origin v1.0.1
-```
-
-### 5 — Back-merge to master
-
-The fix must also land on `master` so it is not lost in the next regular release.
-
-- **Small fix:** cherry-pick the commit onto `master`.
-- **Complex fix:** merge the hotfix branch into `master`.
 
 ## Publishing the CQL Language Server
 
@@ -218,8 +226,12 @@ The workflow verifies the version ends in `-SNAPSHOT` before deploying, then run
 ./mvnw --batch-mode --no-transfer-progress --update-snapshots deploy -Ppackage
 ```
 
-The `package` profile attaches sources, Dokka Javadoc jars, and JaCoCo coverage. CI
-credentials (`OSSRH_USERNAME` / `OSSRH_TOKEN`) are configured as repository secrets.
+The `package` profile attaches sources and Dokka Javadoc jars and generates a JaCoCo report, which the
+workflow uploads to Codecov. Publishing goes through `central-publishing-maven-plugin` using the
+`central` server credentials: `OSSRH_USERNAME` (repository variable) and `OSSRH_TOKEN` (repository secret).
+
+> When a release PR merges with a non-SNAPSHOT version, the Build workflow fails at the version check
+> by design. `master` shows a failed run until the next `-SNAPSHOT` bump is merged.
 
 SNAPSHOTs are published to
 `https://central.sonatype.com/repository/maven-snapshots/`.
