@@ -45,8 +45,8 @@ The important points:
 | --- | --- | --- | --- |
 | Commands, tree views, the LSP client, the DAP client | Extension host | VS Code (Run Extension, F5) | [Debugging the Extension](Debugging-the-Extension) |
 | Hover, diagnostics, formatting, Execute CQL, the DAP server | Language server JVM | A JVM debugger attached on port 1044 (IntelliJ or VS Code) | [Debugging the Language Server](Debugging-the-Language-Server) |
-| Compiler or engine behavior | Language server JVM | Same JVM attach, with a local build of the engine | Debugging Clinical Quality Language (coming) |
-| FHIR repository, terminology, `$evaluate` / `$apply` behavior | Language server JVM | Same JVM attach, with a local build of clinical-reasoning | Debugging Clinical Reasoning (coming) |
+| Compiler or engine behavior | Language server JVM | Same JVM attach, with a local build of the engine | [Debugging Clinical Quality Language](Debugging-Clinical-Quality-Language) |
+| FHIR repository, terminology, `$evaluate` / `$apply` behavior | Language server JVM | Same JVM attach, with a local build of clinical-reasoning | [Debugging Clinical Reasoning](Debugging-Clinical-Reasoning) |
 | Why a CQL expression gives a particular answer | Your CQL | The CQL debugger in VS Code | [User Guide](User-Guide) |
 | Any of the above, driven by an AI agent | n/a | An MCP client with cql-mcp | [Debugging with an AI Agent](Debugging-with-an-AI-Agent) |
 

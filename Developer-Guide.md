@@ -2,6 +2,8 @@
 
 This guide covers build setup, architecture, branch workflow, and local integration
 testing for contributors to the CQL VS Code extension and language server.
+For debugging the extension, language server, compiler/engine, and clinical-reasoning, see
+[Debugging Overview](Debugging-Overview).
 
 ## Architecture Overview
 
