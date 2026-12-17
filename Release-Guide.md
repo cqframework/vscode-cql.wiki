@@ -97,7 +97,7 @@ The steps below cover the common case. Circumstances vary — use judgment.
 
    ```sh
    cd cql-language-server
-   ./scripts/setversion.sh X.Y.0
+   python ./scripts/update_project_version X.Y.0
    ```
 
 3. Deploy with the `release` profile:
